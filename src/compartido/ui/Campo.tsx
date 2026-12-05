@@ -29,15 +29,20 @@ export function Campo({ id, etiqueta, ayuda, error, children }: CampoProps) {
         </p>
       )}
       {control}
-      {error && (
-        <p id={idError} className={estilos.error}>
-          <svg className={estilos.icono} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-            <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M8 4.2v4.6M8 10.8v1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          {error}
-        </p>
-      )}
+      {error && <MensajeError id={idError}>{error}</MensajeError>}
     </div>
+  );
+}
+
+/** El error de un campo, con su ícono. También lo usan los grupos de opciones (fieldset) que no pasan por Campo. */
+export function MensajeError({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p id={id} className={estilos.error}>
+      <svg className={estilos.icono} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M8 4.2v4.6M8 10.8v1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+      {children}
+    </p>
   );
 }

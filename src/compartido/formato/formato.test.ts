@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { enmascararFinal } from './enmascarar';
 import { formatearFechaHora, formatearHora } from './fechas';
 import { aCentavos, formatearMonto, sumarMontos } from './montos';
-import { formatearTelefono } from './telefono';
+import { agruparTelefono, formatearTelefono } from './telefono';
+import { sinAcentos } from './texto';
 
 describe('montos', () => {
   it('formateaPesosMexicanos', () => {
@@ -44,5 +45,23 @@ describe('telefono', () => {
   it('agrupaDiezDigitos', () => {
     expect(formatearTelefono('5512345678')).toBe('55 1234 5678');
     expect(formatearTelefono('12345')).toBe('12345');
+  });
+});
+
+describe('agruparTelefono', () => {
+  it('agrupaMientrasSeEscribe', () => {
+    expect(agruparTelefono('55')).toBe('55');
+    expect(agruparTelefono('551')).toBe('55 1');
+    expect(agruparTelefono('551234')).toBe('55 1234');
+    expect(agruparTelefono('5512345')).toBe('55 1234 5');
+    expect(agruparTelefono('5512345678')).toBe('55 1234 5678');
+  });
+});
+
+describe('sinAcentos', () => {
+  it('quitaAcentosYUnificaApostrofos', () => {
+    expect(sinAcentos('  Côte d’Ivoire ')).toBe("cote d'ivoire");
+    expect(sinAcentos('PERÚ')).toBe('peru');
+    expect(sinAcentos('Ñuñoa')).toBe('nunoa');
   });
 });

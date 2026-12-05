@@ -23,36 +23,6 @@
   margin-bottom: var(--espacio-4);
 }
 
-/* El botón "Mostrar" vive dentro del campo de contraseña, a la altura del control. */
-.contrasena {
-  position: relative;
-}
-
-.contrasena input {
-  padding-right: 6.5rem;
-}
-
-.ver {
-  position: absolute;
-  top: calc(1.5em + var(--espacio-1));
-  right: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-1);
-  min-height: var(--control-min);
-  padding: 0 var(--espacio-3);
-  border: 0;
-  background: none;
-  color: var(--tinta);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ver svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
 .pie {
   margin-top: var(--espacio-5);
   padding-top: var(--espacio-4);

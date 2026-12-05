@@ -62,3 +62,35 @@ export const esquemaCodigoPostal = z.object({
   asentamientos: z.array(z.object({ nombre: z.string(), tipo: z.string().nullish() })),
 });
 export type CodigoPostal = z.infer<typeof esquemaCodigoPostal>;
+
+export type Sexo = z.infer<typeof esquemaSexo>;
+export type EstadoCivil = z.infer<typeof esquemaEstadoCivil>;
+
+/** Cuerpo de `POST /clientes`: misma forma que `RegistroClienteRequest` del backend. */
+export interface RegistroCliente {
+  datosPersonales: {
+    nombre: string;
+    segundoNombre: string | null;
+    apellidoPaterno: string;
+    apellidoMaterno: string;
+    fechaNacimiento: string;
+    curp: string;
+    rfc: string;
+    sexo: Sexo;
+    nacionalidad: string;
+    estadoCivil: EstadoCivil;
+  };
+  contacto: { correo: string; telefonoMovil: string; telefonoAlternativo: string | null };
+  domicilio: {
+    calle: string;
+    numeroExterior: string;
+    numeroInterior: string | null;
+    colonia: string;
+    municipio: string;
+    estado: string;
+    codigoPostal: string;
+    pais: string;
+  };
+  informacionLaboral: { ocupacion: string; empresa: string; ingresoMensual: number };
+  password: string;
+}

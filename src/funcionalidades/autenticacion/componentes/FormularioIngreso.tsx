@@ -4,13 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ErrorApi } from '@/compartido/http/ErrorApi';
 import { mensajeDeMotivo } from '@/compartido/http/motivos';
 import { Aviso, type AvisoProps } from '@/compartido/ui/Aviso';
 import { Boton } from '@/compartido/ui/Boton';
 import { Campo } from '@/compartido/ui/Campo';
+import { CampoContrasena } from '@/compartido/ui/CampoContrasena';
 import { iniciarSesion } from '../api/autenticacion';
 import { esquemaIngreso, type DatosIngreso } from '../esquemas/ingreso';
 import { guardarVerificacion } from '../estadoVerificacion';
@@ -34,25 +34,8 @@ function tonoDelMotivo(motivo: string | null): AvisoProps['tono'] {
   return motivo === 'USUARIO_INACTIVO' ? 'pendiente' : 'info';
 }
 
-function IconoOjo({ tachado }: { tachado: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path
-        d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      {tachado && <path d="M4 4l16 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}
-    </svg>
-  );
-}
-
 export function FormularioIngreso({ motivo, registroListo, siguiente }: FormularioIngresoProps) {
   const router = useRouter();
-  const [verContrasena, setVerContrasena] = useState(false);
   const {
     register,
     handleSubmit,
@@ -123,22 +106,13 @@ export function FormularioIngreso({ motivo, registroListo, siguiente }: Formular
           />
         </Campo>
 
-        <div className={estilos.contrasena}>
-          <Campo id="password" etiqueta="Contraseña" error={errors.password?.message}>
-            <input type={verContrasena ? 'text' : 'password'} autoComplete="current-password" {...register('password')} />
-          </Campo>
-          <button
-            type="button"
-            className={estilos.ver}
-            aria-pressed={verContrasena}
-            aria-controls="password"
-            onClick={() => setVerContrasena((visible) => !visible)}
-          >
-            <IconoOjo tachado={verContrasena} />
-            <span aria-hidden="true">{verContrasena ? 'Ocultar' : 'Mostrar'}</span>
-            <span className="solo-lectores">Mostrar contraseña</span>
-          </button>
-        </div>
+        <CampoContrasena
+          id="password"
+          etiqueta="Contraseña"
+          error={errors.password?.message}
+          autoComplete="current-password"
+          {...register('password')}
+        />
 
         <Boton type="submit" ancho cargando={ingreso.isPending}>
           Ingresar
