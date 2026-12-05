@@ -1,5 +1,6 @@
 .paginador {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-3);
@@ -9,4 +10,17 @@
 .posicion {
   color: var(--atenuado);
   white-space: nowrap;
+}
+
+/* En teléfonos la posición va arriba y los dos botones comparten el renglón. */
+@media (max-width: 30rem) {
+  .posicion {
+    flex: 1 1 100%;
+    order: -1;
+    text-align: center;
+  }
+
+  .paginador > button {
+    flex: 1 1 0;
+  }
 }

@@ -1,22 +1,10 @@
 'use client';
 
 import { Controller, useFormContext } from 'react-hook-form';
-import { agruparTelefono } from '@/compartido/formato/telefono';
+import { agruparTelefono, digitosTelefono } from '@/compartido/formato/telefono';
 import { Campo } from '@/compartido/ui/Campo';
 import type { ValoresRegistro } from '../esquemas/registro';
 import estilos from './Registro.module.css';
-
-/** Solo los dígitos, sin lada internacional si se pegó con ella (+52 o +52 1). */
-export function digitosTelefono(texto: string): string {
-  const digitos = texto.replace(/\D/g, '');
-  if (digitos.length === 12 && digitos.startsWith('52')) {
-    return digitos.slice(2);
-  }
-  if (digitos.length === 13 && digitos.startsWith('521')) {
-    return digitos.slice(3);
-  }
-  return digitos.slice(0, 10);
-}
 
 function CampoTelefono({
   nombre,

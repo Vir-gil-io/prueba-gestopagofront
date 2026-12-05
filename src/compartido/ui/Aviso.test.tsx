@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import Link from 'next/link';
 import { describe, expect, it } from 'vitest';
 import { Aviso } from './Aviso';
 import { EstadoError } from './EstadoError';
@@ -31,7 +32,7 @@ describe('estados', () => {
     let reintentos = 0;
     render(
       <>
-        <EstadoVacio titulo="Aún no tienes compras" descripcion="Cuando pagues, aparecerá aquí." accion={<a href="/catalogo">Ir al catálogo</a>} />
+        <EstadoVacio titulo="Aún no tienes compras" descripcion="Cuando pagues, aparecerá aquí." accion={<Link href="/catalogo">Ir al catálogo</Link>} />
         <EstadoError mensaje="No pudimos cargar" onReintentar={() => reintentos++} />
         <Esqueleto lineas={3} />
         <Monto valor={1500} />

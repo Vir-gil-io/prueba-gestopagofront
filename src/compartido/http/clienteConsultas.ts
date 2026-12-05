@@ -1,4 +1,5 @@
 import { hashKey, MutationCache, QueryCache, QueryClient, type QueryKey } from '@tanstack/react-query';
+import { navegarFuera } from '@/compartido/navegacion';
 import { ErrorApi, sesionTerminada } from './ErrorApi';
 
 /** Opciones propias que las consultas y mutaciones pueden declarar en `meta`. */
@@ -25,16 +26,11 @@ export function reintentarConsulta(fallas: number, error: unknown): boolean {
   return fallas < REINTENTOS_MAXIMOS && error instanceof ErrorApi && (error.status >= 500 || error.status === 0);
 }
 
-function irA(url: string) {
-  // Navegación completa: descarta en memoria los datos de la sesión que terminó.
-  window.location.replace(url);
-}
-
 /**
  * QueryClient de la aplicación. Una sesión terminada (401, o 403 por usuario inactivo) lleva a /ingresar con el
  * motivo, una sola vez aunque fallen varias peticiones a la vez.
  */
-export function crearClienteConsultas(redirigir: (url: string) => void = irA): QueryClient {
+export function crearClienteConsultas(redirigir: (url: string) => void = navegarFuera): QueryClient {
   let redirigiendo = false;
 
   const alFallar = (error: unknown, meta: MetaPeticion | undefined) => {

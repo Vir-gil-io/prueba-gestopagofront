@@ -1,0 +1,644 @@
+/* Hojas del catálogo y del detalle: superficie blanca sobre la franja de guilloché, como en la zona pública. */
+.hojaCatalogo,
+.hojaDetalle {
+  border: var(--borde-fino);
+  border-top: 3px solid var(--tinta);
+  border-radius: var(--radio-hoja);
+  background: var(--superficie);
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+.hojaCatalogo {
+  max-width: 64rem;
+  margin: 0 auto;
+  /* Recorta las muescas del talón a medio círculo; "clip" (no "hidden") para que las categorías sigan fijas al desplazarse. */
+  overflow: clip;
+}
+
+/* Talón: saldo y cuenta, separados del resto por una perforación con muescas, como un boleto. */
+.talon {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-5);
+  min-height: 6.5rem;
+  padding: var(--espacio-5) var(--espacio-4);
+  border-bottom: 2px dashed var(--guilloche-1);
+}
+
+.talon::before,
+.talon::after {
+  content: '';
+  position: absolute;
+  bottom: -0.8rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: var(--borde-fino);
+  border-radius: 50%;
+  background: var(--papel);
+}
+
+.talon::before {
+  left: -0.8rem;
+}
+
+.talon::after {
+  right: -0.8rem;
+}
+
+.saldo {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.saldoEtiqueta,
+.cuenta {
+  color: var(--atenuado);
+  font-weight: 700;
+}
+
+.cuenta {
+  font-variant-numeric: tabular-nums;
+}
+
+.saldoCargando {
+  color: var(--atenuado);
+}
+
+.saldoAviso {
+  padding-left: var(--espacio-3);
+  border-left: 4px solid var(--pendiente);
+  font-weight: 700;
+}
+
+.enlaceBoton {
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.cuerpoCatalogo {
+  display: grid;
+  gap: var(--espacio-4);
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+  container-type: inline-size;
+}
+
+.titulo {
+  font-size: var(--texto-xl);
+}
+
+.distribucion {
+  display: grid;
+  /* minmax(0, …): ningún contenido largo ensancha la columna más allá de la hoja. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-5);
+  align-items: start;
+}
+
+.filtros {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+/* Buscador */
+.buscador {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.etiquetaBuscador {
+  font-weight: 700;
+}
+
+.campoBuscar {
+  position: relative;
+}
+
+.lupa {
+  position: absolute;
+  top: 50%;
+  left: var(--espacio-3);
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--atenuado);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.campoBuscar input {
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--espacio-2) var(--espacio-3) var(--espacio-2) 2.75rem;
+  border: 1.5px solid var(--atenuado);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  font-size: var(--texto-m);
+}
+
+.campoBuscar input:hover {
+  border-color: var(--tinta);
+}
+
+.campoBuscar input::placeholder {
+  color: var(--atenuado);
+}
+
+/* Categorías: pictograma en un sello circular que se invierte al elegirse. En pantallas angostas son
+   una tira que se desliza de lado (la categoría cortada en el borde avisa que hay más); al haber
+   espacio pasan a cuadrícula. */
+.categorias {
+  display: flex;
+  gap: var(--espacio-2);
+  margin-inline: calc(-1 * var(--espacio-4));
+  padding: var(--espacio-1) var(--espacio-4) var(--espacio-2);
+  overflow-x: auto;
+  scroll-padding-inline: var(--espacio-4);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.categoria {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--espacio-2);
+  scroll-snap-align: start;
+  white-space: nowrap;
+  min-height: 3.5rem;
+  padding: var(--espacio-2);
+  border: 1.5px solid var(--guilloche-2);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--tinta);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.categoria:hover {
+  border-color: var(--tinta);
+}
+
+.categoria[aria-pressed='true'] {
+  border-color: var(--tinta);
+  background: var(--papel);
+  box-shadow: inset 0 0 0 1px var(--tinta);
+}
+
+.sello {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1.5px solid var(--guilloche-1);
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.categoria[aria-pressed='true'] .sello {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.pictograma {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.nombreCategoria {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Resultados */
+.resultados {
+  display: grid;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.resumen {
+  min-height: 1.5em;
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  border-top: var(--borde-fino);
+  list-style: none;
+  transition: opacity 150ms ease;
+}
+
+.lista[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.lista:focus {
+  outline: none;
+}
+
+.lista:focus-visible {
+  outline: 3px solid var(--guilloche-1);
+  outline-offset: 4px;
+}
+
+.fila {
+  border-bottom: var(--borde-fino);
+}
+
+.cuerpoFila {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 4.25rem;
+  padding: var(--espacio-3) var(--espacio-2);
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+a.cuerpoFila:hover {
+  background: var(--papel);
+}
+
+a.cuerpoFila:focus-visible {
+  outline-offset: -3px;
+}
+
+.textosFila {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.nombreServicio {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.precioServicio {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+.flecha {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--atenuado);
+}
+
+.noDisponible .nombreServicio {
+  color: var(--atenuado);
+}
+
+.noDisponible .cuerpoFila > :first-child {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.etiquetaNoDisponible {
+  flex: none;
+  padding: 0.125rem var(--espacio-2);
+  border: 1px solid var(--atenuado);
+  border-radius: 999px;
+  color: var(--atenuado);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Las columnas aparecen cuando cabe "entretenimiento" completo junto a su sello. */
+@container (min-width: 25rem) {
+  .categorias {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .categoria {
+    white-space: normal;
+  }
+}
+
+@container (min-width: 37rem) {
+  .categorias {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Escritorio: las categorías pasan a una columna fija a la izquierda de la lista. */
+@container (min-width: 52rem) {
+  .distribucion {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: var(--espacio-6);
+  }
+
+  .filtros {
+    position: sticky;
+    top: var(--espacio-4);
+  }
+
+  .categorias {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 48rem) {
+  .talon {
+    padding-inline: var(--espacio-6);
+  }
+
+  .cuerpoCatalogo {
+    padding: var(--espacio-6);
+  }
+}
+
+/* Detalle del servicio */
+.hojaDetalle {
+  display: grid;
+  gap: var(--espacio-4);
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--control-min);
+  color: var(--tinta);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.cabeceraDetalle {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-4);
+}
+
+.grupoServicio {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.tituloServicio {
+  font-size: var(--texto-xl);
+  overflow-wrap: anywhere;
+}
+
+.descripcionServicio {
+  max-width: var(--ancho-lectura);
+}
+
+.leyenda {
+  padding: var(--espacio-1) var(--espacio-3);
+  border-left: 4px solid var(--guilloche-2);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+}
+
+.leyenda summary {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: var(--control-min);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.leyenda summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Con display: flex el resumen pierde el triángulo nativo; esta flecha dice que se puede abrir. */
+.leyenda summary::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+}
+
+.leyenda[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.leyenda p {
+  padding-bottom: var(--espacio-2);
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.enlaceAccion {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min);
+  padding: 0 var(--espacio-5);
+  border: 2px solid var(--tinta);
+  border-radius: var(--radio-control);
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.formulario {
+  display: grid;
+  gap: var(--espacio-5);
+  padding-top: var(--espacio-5);
+  border-top: var(--borde-fino);
+}
+
+/* Montos y conceptos: boletos con el radio nativo encima, invisible (clic y teclado sin trucos). */
+.grupoOpciones {
+  display: grid;
+  gap: var(--espacio-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.leyendaGrupo {
+  margin-bottom: var(--espacio-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.montos,
+.conceptos {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.montos {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
+.conceptos {
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+.opcionMonto {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.125rem;
+  min-height: 4rem;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1.5px solid var(--atenuado);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.opcionMonto input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcionMonto:hover {
+  border-color: var(--tinta);
+}
+
+.opcionMonto:has(input:checked) {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.opcionMonto:has(input:focus-visible) {
+  outline: 3px solid var(--guilloche-1);
+  outline-offset: 2px;
+}
+
+.grupoConError .opcionMonto {
+  border-color: var(--sello);
+}
+
+.principal {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cifra {
+  font-size: var(--texto-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.secundario {
+  color: var(--atenuado);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.opcionMonto:has(input:checked) .secundario {
+  color: inherit;
+}
+
+/* Teléfono y referencia: la tipografía de datos distingue 0 de O y 1 de I. */
+.dato {
+  font-family: var(--fuente-datos);
+  letter-spacing: 0.04em;
+}
+
+.desglose {
+  display: grid;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: var(--espacio-4);
+  border: var(--borde-fino);
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+}
+
+.desglose div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.desglose dd {
+  margin: 0;
+}
+
+.total {
+  padding-top: var(--espacio-2);
+  border-top: 1px dashed var(--guilloche-1);
+  font-weight: 700;
+}
+
+.nota {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: 4px solid var(--guilloche-1);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+}
+
+.accionesDetalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-4);
+  border-top: var(--borde-fino);
+}
+
+.accionesDetalle button {
+  min-width: 12rem;
+}
+
+.siguientePaso {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+/* En teléfonos angostos caben dos montos por renglón. */
+@media (max-width: 30rem) {
+  .montos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 48rem) {
+  .hojaDetalle {
+    padding: var(--espacio-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lista,
+  .leyenda summary::before {
+    transition: none;
+  }
+}
