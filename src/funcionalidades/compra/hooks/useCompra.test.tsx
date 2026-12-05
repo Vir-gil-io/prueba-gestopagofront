@@ -7,6 +7,7 @@ import { cuenta, pagina, TELCEL } from '../../../../pruebas/catalogo';
 import { crearEnvoltorio } from '../../../../pruebas/consultas';
 import { pago, seleccion } from '../../../../pruebas/pagos';
 import { guardarSeleccion, leerSeleccion } from '../../catalogo/seleccion';
+import { CLAVE_HISTORIAL } from '../../historial/hooks/useHistorial';
 import { ResumenCompra } from '../componentes/ResumenCompra';
 import { leerResultado } from '../resultado';
 import { firmaCompra } from './useCompra';
@@ -30,10 +31,10 @@ async function pintar(opciones: { avanzarTiempo?: (ms: number) => void } = {}) {
   if (!leerSeleccion()) {
     guardarSeleccion(seleccion());
   }
-  const { Envoltorio } = crearEnvoltorio();
+  const { Envoltorio, cliente } = crearEnvoltorio();
   render(<ResumenCompra />, { wrapper: Envoltorio });
   const usuario = userEvent.setup(opciones.avanzarTiempo ? { advanceTimers: opciones.avanzarTiempo } : {});
-  return { usuario };
+  return { usuario, cliente };
 }
 
 async function botonPagarListo(nombre = 'Pagar $50.00') {
@@ -91,6 +92,18 @@ describe('useCompra en la confirmación', () => {
     expect(leerResultado()).toMatchObject({ estado: 'aplicada', pago: { id: 41 } });
     // Con resultado final la clave se descarta: la siguiente compra, aunque sea idéntica, es otra operación.
     expect(sessionStorage.getItem('ventanilla:idempotencia:compra')).toBeNull();
+  });
+
+  it('unaCompraAplicadaRefrescaElHistorial', async () => {
+    simular();
+    const { usuario, cliente } = await pintar();
+    const clave = [...CLAVE_HISTORIAL, 'lista', 0];
+    cliente.setQueryData(clave, pagina([]));
+
+    await usuario.click(await botonPagarListo());
+
+    await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/compra/resultado'));
+    expect(cliente.getQueryState(clave)?.isInvalidated).toBe(true);
   });
 
   it('recargarDuranteElEnvioVerificaAntesDeReenviar', async () => {

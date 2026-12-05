@@ -21,4 +21,11 @@ describe('LogoServicio', () => {
     fireEvent.error(container.querySelector('img') as HTMLImageElement);
     expect(screen.getByText('CF')).toBeInTheDocument();
   });
+
+  it('sinUrlMuestraLasInicialesSinPedirImagen', () => {
+    const { container } = render(<LogoServicio nombre="Google Play" url={null} tamano={40} />);
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('GP')).toBeInTheDocument();
+  });
 });

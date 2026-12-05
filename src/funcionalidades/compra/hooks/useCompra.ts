@@ -10,6 +10,7 @@ import { ErrorApi, sesionTerminada } from '@/compartido/http/ErrorApi';
 import { claveVigente, descartarClave, marcarEnCurso } from '@/compartido/idempotencia';
 import type { SeleccionCompra } from '../../catalogo/seleccion';
 import { CLAVE_CUENTAS } from '../../cuentas/hooks/useCuentaPrincipal';
+import { CLAVE_HISTORIAL } from '../../historial/hooks/useHistorial';
 import { enviarPago, pagoPorClave, type SolicitudPago } from '../api/pagos';
 import { esFinal, transicion, type EstadoCompra } from '../maquina';
 import { guardarResultado } from '../resultado';
@@ -131,7 +132,9 @@ export function useCompra(seleccion: SeleccionCompra, cuenta: Cuenta) {
     }
     atendido.current = estado;
     descartarClave(ESPACIO_COMPRA);
+    // El saldo y el historial pudieron cambiar: la siguiente vez que se vean, se consultan de nuevo.
     void cliente.invalidateQueries({ queryKey: CLAVE_CUENTAS });
+    void cliente.invalidateQueries({ queryKey: CLAVE_HISTORIAL });
     if (estado.tipo === 'aplicada' || estado.tipo === 'pendiente' || estado.tipo === 'rechazada') {
       guardarResultado({
         estado: estado.tipo,

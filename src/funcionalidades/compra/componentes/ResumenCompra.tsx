@@ -82,7 +82,7 @@ function Confirmacion({ seleccion, cuenta }: { seleccion: SeleccionCompra; cuent
 
       <section className={estilos.resumen} aria-label="Resumen de la compra">
         <header className={estilos.cabeceraResumen}>
-          <LogoServicio nombre={efectiva.servicio} url={efectiva.urlLogo ?? ''} tamano={48} />
+          <LogoServicio nombre={efectiva.servicio} url={efectiva.urlLogo} tamano={48} />
           <p className={estilos.nombreServicio}>{efectiva.servicio}</p>
         </header>
         <dl className={estilos.filas}>

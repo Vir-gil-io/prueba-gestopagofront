@@ -1,0 +1,183 @@
+/* Historial y detalle: la misma hoja que el catálogo y la compra. */
+.hoja {
+  display: grid;
+  gap: var(--espacio-4);
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+  border: var(--borde-fino);
+  border-top: 3px solid var(--tinta);
+  border-radius: var(--radio-hoja);
+  background: var(--superficie);
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+.hojaDetalle {
+  max-width: 40rem;
+}
+
+.titulo {
+  font-size: var(--texto-xl);
+}
+
+.bajada {
+  max-width: var(--ancho-lectura);
+  color: var(--atenuado);
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--control-min);
+  color: var(--tinta);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+/* Lista: cada compra es un renglón del estado de cuenta; el importe se alinea a la derecha. */
+.lista {
+  margin: 0;
+  padding: 0;
+  border-top: var(--borde-fino);
+  list-style: none;
+  transition: opacity 150ms ease;
+}
+
+.lista[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.lista:focus {
+  outline: none;
+}
+
+.lista:focus-visible {
+  outline: 3px solid var(--guilloche-1);
+  outline-offset: 4px;
+}
+
+.fila {
+  border-bottom: var(--borde-fino);
+}
+
+.cuerpoFila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: var(--espacio-1) var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-2);
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.cuerpoFila:hover {
+  background: var(--papel);
+}
+
+.cuerpoFila:focus-visible {
+  outline-offset: -3px;
+}
+
+.textos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.servicio {
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.producto,
+.fecha {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+/* Teléfono o referencia y autorización: renglón propio bajo el nombre, para que un código largo no apriete el importe. */
+.pares {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 0 var(--espacio-4);
+  font-size: 0.9375rem;
+}
+
+.par {
+  white-space: nowrap;
+}
+
+.etiqueta {
+  color: var(--atenuado);
+}
+
+/* Autorización y últimos 4: la tipografía de datos distingue 0 de O y 1 de I. */
+.dato {
+  font-family: var(--fuente-datos);
+  letter-spacing: 0.02em;
+}
+
+.importe {
+  font-family: var(--fuente-datos);
+  font-size: var(--texto-m);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.flecha {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.25rem;
+  color: var(--atenuado);
+}
+
+.enlaceAccion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-min);
+  padding: 0 var(--espacio-5);
+  border: 2px solid var(--tinta);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.enlaceAccion:hover {
+  background: var(--papel);
+}
+
+/* En teléfonos el logo se oculta: el ancho es para el nombre, los datos y el importe. */
+@media (max-width: 30rem) {
+  .cuerpoFila {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-inline: 0;
+  }
+
+  .cuerpoFila > :first-child {
+    display: none;
+  }
+
+  .pares {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 48rem) {
+  .hoja {
+    padding: var(--espacio-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lista {
+    transition: none;
+  }
+}

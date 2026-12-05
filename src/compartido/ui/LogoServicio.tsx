@@ -10,11 +10,14 @@ function iniciales(nombre: string): string {
   return texto.toLocaleUpperCase('es-MX');
 }
 
-/** Logo del servicio (optimizado por Next, así la CSP solo permite imágenes propias). Si falla, un monograma. */
-export function LogoServicio({ nombre, url, tamano }: { nombre: string; url: string; tamano: number }) {
+/**
+ * Logo del servicio (optimizado por Next, así la CSP solo permite imágenes propias). Sin URL (el pago no la trae)
+ * o si la imagen falla, un monograma con las iniciales.
+ */
+export function LogoServicio({ nombre, url, tamano }: { nombre: string; url: string | null; tamano: number }) {
   const [fallo, setFallo] = useState(false);
   const dimension = { width: tamano, height: tamano };
-  if (fallo) {
+  if (fallo || !url) {
     return (
       <span className={estilos.monograma} style={dimension} aria-hidden="true">
         {iniciales(nombre)}
