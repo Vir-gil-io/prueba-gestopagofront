@@ -10,6 +10,11 @@ export default defineConfig([
     rules: {
       // El contenido nunca se inserta como HTML: evita XSS por construcción.
       'react/no-danger': 'error',
+      // Permite descartar propiedades con `{ campo: _omitido, ...resto }`.
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
     },
   },
 ]);
