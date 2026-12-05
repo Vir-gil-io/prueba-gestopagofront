@@ -11,6 +11,7 @@ import {
 } from '@/compartido/contrato/autenticacion';
 import { esquemaCliente } from '@/compartido/contrato/clientes';
 import { esquemaPagina, esquemaSesion } from '@/compartido/contrato/comun';
+import { enTitulo } from '@/compartido/formato/texto';
 import { destinoPorRol, responderError } from '@/servidor/seguridad/respuestas';
 import {
   abrirDesafio,
@@ -45,15 +46,6 @@ function borrarDesafio(res: NextResponse): NextResponse {
 
 function texto(valor: unknown): string | undefined {
   return typeof valor === 'string' ? valor : undefined;
-}
-
-function enTitulo(valor: string): string {
-  return valor
-    .toLocaleLowerCase('es-MX')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((palabra) => palabra.charAt(0).toLocaleUpperCase('es-MX') + palabra.slice(1))
-    .join(' ');
 }
 
 /** "Juan Perez" para un cliente; la parte local del correo para un ejecutivo o si la consulta falla. */

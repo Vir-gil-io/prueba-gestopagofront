@@ -8,3 +8,13 @@ export function sinAcentos(texto: string): string {
     .trim()
     .replace(/\s+/g, ' ');
 }
+
+/** "JUAN PEREZ" → "Juan Perez". Spring guarda los nombres en mayúsculas y sin acentos. */
+export function enTitulo(valor: string): string {
+  return valor
+    .toLocaleLowerCase('es-MX')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((palabra) => palabra.charAt(0).toLocaleUpperCase('es-MX') + palabra.slice(1))
+    .join(' ');
+}

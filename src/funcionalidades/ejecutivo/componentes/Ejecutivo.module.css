@@ -1,0 +1,434 @@
+/* Panel del ejecutivo: la misma hoja que la zona del cliente, más ancha para que las tablas respiren. */
+.hoja {
+  display: grid;
+  gap: var(--espacio-4);
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+  border: var(--borde-fino);
+  border-top: 3px solid var(--tinta);
+  border-radius: var(--radio-hoja);
+  background: var(--superficie);
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+.hojaFicha {
+  max-width: 60rem;
+}
+
+.titulo {
+  font-size: var(--texto-xl);
+  overflow-wrap: break-word;
+}
+
+.bajada,
+.descripcion,
+.nota {
+  max-width: var(--ancho-lectura);
+  color: var(--atenuado);
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--control-min);
+  color: var(--tinta);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+/* Datos que se dictan o se comparan carácter por carácter: la fuente de datos distingue 0 de O y 1 de I. */
+.datos {
+  font-family: var(--fuente-datos);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.correo {
+  overflow-wrap: anywhere;
+}
+
+/* Búsqueda: criterio, dato y botón en un renglón cuando hay ancho. */
+.busqueda {
+  display: grid;
+  gap: var(--espacio-3) var(--espacio-4);
+  padding: var(--espacio-4);
+  border-left: 4px solid var(--tinta);
+  background: color-mix(in srgb, var(--papel) 40%, var(--superficie));
+}
+
+.resumen {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+/* Tablas: renglones con línea fina, encabezados discretos y cifras alineadas a la derecha. */
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  transition: opacity 150ms ease;
+}
+
+.tabla[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.tabla:focus {
+  outline: none;
+}
+
+.tabla:focus-visible {
+  outline: 3px solid var(--guilloche-1);
+  outline-offset: 4px;
+}
+
+.tabla thead th {
+  padding: var(--espacio-2);
+  border-bottom: 2px solid var(--tinta);
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla tbody :is(th, td) {
+  padding: var(--espacio-3) var(--espacio-2);
+  border-bottom: var(--borde-fino);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabla tbody tr:hover {
+  background: color-mix(in srgb, var(--papel) 70%, var(--superficie));
+}
+
+.tabla .numero {
+  font-family: var(--fuente-datos);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nombreFila {
+  font-weight: 700;
+}
+
+.celdaAccion {
+  width: 1%;
+  text-align: right;
+}
+
+.ver {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-min);
+  padding: 0 var(--espacio-4);
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--radio-control);
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ver:hover {
+  background: var(--tinta);
+  color: var(--superficie);
+}
+
+.leyendaTabla {
+  padding-bottom: var(--espacio-2);
+  font-weight: 700;
+  text-align: left;
+}
+
+.positivo {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.negativo {
+  color: var(--sello);
+  font-weight: 700;
+}
+
+/* Estatus: el activo va relleno; los demás, solo con contorno. */
+.estatus {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--atenuado);
+  border-radius: 999px;
+  color: var(--atenuado);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estatusActivo {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--superficie);
+}
+
+/* Ficha del cliente. */
+.cabeceraFicha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-4);
+}
+
+.datosCliente {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--espacio-3) var(--espacio-5);
+  margin: 0;
+  padding: var(--espacio-4);
+  border-left: 4px solid var(--tinta);
+  background: color-mix(in srgb, var(--papel) 40%, var(--superficie));
+}
+
+.datosCliente dt {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+.datosCliente dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.seccion {
+  display: grid;
+  gap: var(--espacio-4);
+  padding-top: var(--espacio-5);
+  border-top: var(--borde-fino);
+}
+
+.tituloSeccion {
+  font-size: var(--texto-l);
+}
+
+.cuentas {
+  display: grid;
+  gap: var(--espacio-5);
+}
+
+/* Cada cuenta es un talón: número, estatus y saldo arriba; movimientos y abono abajo. */
+.cuenta {
+  display: grid;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4);
+  border: var(--borde-fino);
+  border-left: 4px solid var(--tinta);
+  border-radius: var(--radio-control);
+}
+
+.cabeceraCuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+
+.tituloCuenta {
+  font-size: var(--texto-m);
+}
+
+.saldo {
+  display: grid;
+  justify-items: end;
+  margin-left: auto;
+}
+
+.etiquetaSaldo {
+  color: var(--atenuado);
+  font-size: 0.875rem;
+}
+
+.saldo strong {
+  font-family: var(--fuente-datos);
+  font-size: var(--texto-l);
+  font-variant-numeric: tabular-nums;
+}
+
+.fallaCompacta {
+  display: grid;
+  justify-items: start;
+  gap: var(--espacio-2);
+}
+
+/* Asignar saldo: los campos a la izquierda y, a la derecha, la vista previa como un recibo perforado. */
+.bloqueAbono {
+  display: grid;
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-4);
+  border-top: 1px dashed var(--guilloche-1);
+}
+
+.tituloAbono {
+  font-size: var(--texto-m);
+}
+
+.formularioAbono {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.camposAbono {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.vistaPrevia {
+  display: grid;
+  gap: var(--espacio-4);
+  align-content: start;
+  padding: var(--espacio-4);
+  border: 1px dashed var(--guilloche-1);
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+}
+
+.vistaPrevia dl {
+  display: grid;
+  gap: var(--espacio-2);
+  margin: 0;
+}
+
+.vistaPrevia dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--espacio-1) var(--espacio-3);
+}
+
+.vistaPrevia dt {
+  color: var(--atenuado);
+}
+
+.vistaPrevia dd {
+  margin: 0;
+  font-family: var(--fuente-datos);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.vistaPrevia .resultante {
+  padding-top: var(--espacio-2);
+  border-top: 1px solid var(--tinta);
+  font-size: var(--texto-m);
+}
+
+.vistaPrevia .resultante dt {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.reinicio {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+@media (min-width: 48rem) {
+  .hoja {
+    padding: var(--espacio-6);
+  }
+
+  .busqueda {
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .formularioAbono {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    align-items: start;
+  }
+}
+
+/* En teléfonos cada renglón de tabla se apila: etiqueta a la izquierda y dato a la derecha. */
+@media (max-width: 40rem) {
+  .apilable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .apilable tbody tr {
+    display: grid;
+    gap: var(--espacio-1);
+    padding: var(--espacio-3) 0;
+    border-bottom: var(--borde-fino);
+  }
+
+  .apilable tbody tr:hover {
+    background: none;
+  }
+
+  .apilable tbody :is(th, td) {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--espacio-2);
+    padding: 0;
+    border: 0;
+  }
+
+  .apilable tbody td::before {
+    content: attr(data-etiqueta);
+    color: var(--atenuado);
+    font-family: var(--fuente-texto);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: normal;
+  }
+
+  .apilable tbody th {
+    display: block;
+    font-size: var(--texto-m);
+  }
+
+  .apilable .numero {
+    text-align: left;
+  }
+
+  .apilable .celdaAccion {
+    display: block;
+    width: auto;
+    margin-top: var(--espacio-2);
+  }
+
+  .apilable .celdaAccion::before {
+    content: none;
+  }
+
+  .apilable .ver {
+    width: 100%;
+  }
+
+  .saldo {
+    justify-items: start;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabla {
+    transition: none;
+  }
+}

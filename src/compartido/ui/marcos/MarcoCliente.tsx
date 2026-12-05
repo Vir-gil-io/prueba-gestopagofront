@@ -1,11 +1,9 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { pedir } from '@/compartido/http/api';
-import { navegarFuera } from '@/compartido/navegacion';
+import { useCerrarSesion } from '@/compartido/hooks/useCerrarSesion';
 import { dentroDe } from '@/compartido/zonas';
 import { AvisoInactividad } from '../AvisoInactividad';
 import { Boton } from '../Boton';
@@ -24,10 +22,7 @@ const SECCIONES = [
  */
 export function MarcoCliente({ nombre, children }: { nombre: string; children: ReactNode }) {
   const ruta = usePathname();
-  const cierre = useMutation({
-    mutationFn: () => pedir<Record<string, never>>('/api/auth/sesion/cierre'),
-    onSuccess: () => navegarFuera('/ingresar?motivo=CIERRE'),
-  });
+  const cierre = useCerrarSesion();
 
   return (
     <div className={estilos.marco}>
