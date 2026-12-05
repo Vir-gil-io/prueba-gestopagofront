@@ -6,8 +6,8 @@ import {
   esquemaEnvioCodigo,
   esquemaLoginRespuesta,
   type LoginRespuesta,
-  type MetodoSegundoFactor,
-  type Rol,
+  type RespuestaAcceso,
+  type RespuestaInicio,
 } from '@/compartido/contrato/autenticacion';
 import { esquemaCliente } from '@/compartido/contrato/clientes';
 import { esquemaPagina, esquemaSesion } from '@/compartido/contrato/comun';
@@ -27,17 +27,7 @@ import { leerCuerpo, nuevoIdPeticion, responderDatos, responderFallo, revisarPet
 import { aplicarCookie, conSesion, sesionDesdeLogin } from './sesionVigente';
 import { llamarSpring } from './spring';
 
-export interface RespuestaInicio {
-  metodos: MetodoSegundoFactor[];
-  expiraEn: number;
-  correoEnmascarado: string;
-}
-
-export interface RespuestaAcceso {
-  rol: Rol;
-  nombre: string;
-  destino: '/catalogo' | '/ejecutivo/clientes';
-}
+export type { RespuestaAcceso, RespuestaInicio };
 
 const DESAFIO_VENCIDO = {
   tipo: 'DESAFIO_INVALIDO',

@@ -1,29 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { Rol } from '@/compartido/contrato/autenticacion';
+import { dentroDe, destinoPorRol, ENTRADAS, zonaDe } from '@/compartido/zonas';
 import { construirCsp, encabezadosSeguridad } from '@/servidor/seguridad/csp';
-import { destinoPorRol } from '@/servidor/seguridad/respuestas';
 import { abrirSesion, COOKIE_SESION } from '@/servidor/sesion/cookies';
-
-type Zona = { prefijo: string; rol: Rol | 'CUALQUIERA' };
-
-const ZONAS_PROTEGIDAS: Zona[] = [
-  { prefijo: '/catalogo', rol: 'CLIENTE' },
-  { prefijo: '/compra', rol: 'CLIENTE' },
-  { prefijo: '/historial', rol: 'CLIENTE' },
-  { prefijo: '/ejecutivo', rol: 'EJECUTIVO' },
-  { prefijo: '/seguridad', rol: 'CUALQUIERA' },
-];
-
-const ENTRADAS = ['/ingresar', '/registro'];
-
-function dentroDe(pathname: string, prefijo: string): boolean {
-  return pathname === prefijo || pathname.startsWith(`${prefijo}/`);
-}
 
 /** A dónde redirigir, o null para seguir. Solo lee la cookie: no llama a Spring. */
 async function redireccion(req: NextRequest): Promise<string | null> {
   const { pathname } = req.nextUrl;
-  const zona = ZONAS_PROTEGIDAS.find((candidata) => dentroDe(pathname, candidata.prefijo));
+  const zona = zonaDe(pathname);
   const esEntrada = ENTRADAS.some((entrada) => dentroDe(pathname, entrada));
   if (!zona && !esEntrada) {
     return null;

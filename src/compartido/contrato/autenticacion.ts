@@ -46,3 +46,17 @@ export type LoginRespuesta = z.infer<typeof esquemaLoginRespuesta>;
 
 /** Sesión que muestra la web: la de Spring más si la app autenticadora está activa (dato de la cookie). */
 export type SesionConTotp = Sesion & { totpActivo: boolean };
+
+/** Respuesta del BFF a /api/auth/login: el desafío queda en una cookie; el navegador solo ve los métodos. */
+export interface RespuestaInicio {
+  metodos: MetodoSegundoFactor[];
+  expiraEn: number;
+  correoEnmascarado: string;
+}
+
+/** Respuesta del BFF al completar el segundo factor o reemplazar la sesión. */
+export interface RespuestaAcceso {
+  rol: Rol;
+  nombre: string;
+  destino: '/catalogo' | '/ejecutivo/clientes';
+}

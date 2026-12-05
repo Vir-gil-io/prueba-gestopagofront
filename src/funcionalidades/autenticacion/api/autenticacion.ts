@@ -1,0 +1,27 @@
+import type {
+  EnvioCodigo,
+  MetodoSegundoFactor,
+  RespuestaAcceso,
+  RespuestaInicio,
+} from '@/compartido/contrato/autenticacion';
+import { pedir } from '@/compartido/http/api';
+
+export function iniciarSesion(datos: { correo: string; password: string }): Promise<RespuestaInicio> {
+  return pedir<RespuestaInicio>('/api/auth/login', datos);
+}
+
+export function enviarCodigoCorreo(): Promise<EnvioCodigo> {
+  return pedir<EnvioCodigo>('/api/auth/codigo-correo');
+}
+
+export function verificarSegundoFactor(datos: { metodo: MetodoSegundoFactor; codigo: string }): Promise<RespuestaAcceso> {
+  return pedir<RespuestaAcceso>('/api/auth/segundo-factor', datos);
+}
+
+export function reemplazarSesion(): Promise<RespuestaAcceso> {
+  return pedir<RespuestaAcceso>('/api/auth/sesion/reemplazo');
+}
+
+export function cerrarSesion(): Promise<Record<string, never>> {
+  return pedir<Record<string, never>>('/api/auth/sesion/cierre');
+}

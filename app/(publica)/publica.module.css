@@ -1,0 +1,59 @@
+.marco {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+/* Franja de papel de seguridad: el único lugar de la zona pública con guilloché. */
+.encabezado {
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-7);
+  border-bottom: 1px dashed var(--guilloche-1);
+  background-color: var(--papel);
+  background-image: var(--guilloche);
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  max-width: var(--ancho-marco);
+  color: var(--tinta);
+  font-size: var(--texto-l);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.emblema {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.contenido {
+  padding: 0 var(--espacio-3) var(--espacio-7);
+}
+
+.contenido:focus {
+  outline: none;
+}
+
+.hoja {
+  max-width: 28rem;
+  margin: calc(-1 * var(--espacio-6)) auto 0;
+  padding: var(--espacio-6) var(--espacio-5);
+  border: var(--borde-fino);
+  border-top: 3px solid var(--tinta);
+  border-radius: var(--radio-hoja);
+  background: var(--superficie);
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+@media (min-width: 48rem) {
+  .encabezado {
+    padding-inline: var(--espacio-6);
+  }
+
+  .hoja {
+    padding: var(--espacio-7) var(--espacio-6);
+  }
+}
