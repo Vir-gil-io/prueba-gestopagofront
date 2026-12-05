@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { z } from 'zod';
+import { borrarDeSesion, escribirEnSesion, leerDeSesion, useTextoDeSesion } from '@/compartido/almacenSesion';
 import { esquemaDatoPago } from '@/compartido/contrato/catalogo';
 
 /** Lo que el cliente eligió en el detalle del servicio y que la confirmación muestra antes de pagar. */
@@ -17,7 +19,7 @@ export interface SeleccionCompra {
   telefono: string | null;
 }
 
-const esquemaSeleccion: z.ZodType<SeleccionCompra> = z.object({
+export const esquemaSeleccion: z.ZodType<SeleccionCompra> = z.object({
   idServicio: z.number().int().positive(),
   servicio: z.string(),
   urlLogo: z.string().nullable(),
@@ -34,27 +36,7 @@ const esquemaSeleccion: z.ZodType<SeleccionCompra> = z.object({
 
 const CLAVE = 'ventanilla:seleccion';
 
-/** sessionStorage vive solo en esta pestaña y se borra al cerrarla. En el servidor no existe. */
-function almacen(): Storage | null {
-  try {
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
-  } catch {
-    // Algunos navegadores lo bloquean (modo privado estricto): se sigue sin recordar la selección.
-    return null;
-  }
-}
-
-export function guardarSeleccion(seleccion: SeleccionCompra): void {
-  try {
-    almacen()?.setItem(CLAVE, JSON.stringify(seleccion));
-  } catch {
-    // Sin espacio o bloqueado: la confirmación pedirá elegir de nuevo.
-  }
-}
-
-/** La selección guardada, o `null` si no hay o si alguien la alteró. */
-export function leerSeleccion(): SeleccionCompra | null {
-  const texto = almacen()?.getItem(CLAVE);
+function interpretar(texto: string | null): SeleccionCompra | null {
   if (!texto) {
     return null;
   }
@@ -66,6 +48,21 @@ export function leerSeleccion(): SeleccionCompra | null {
   }
 }
 
+export function guardarSeleccion(seleccion: SeleccionCompra): void {
+  escribirEnSesion(CLAVE, JSON.stringify(seleccion));
+}
+
+/** La selección guardada, o `null` si no hay o si alguien la alteró. */
+export function leerSeleccion(): SeleccionCompra | null {
+  return interpretar(leerDeSesion(CLAVE));
+}
+
 export function borrarSeleccion(): void {
-  almacen()?.removeItem(CLAVE);
+  borrarDeSesion(CLAVE);
+}
+
+/** Para componentes: `undefined` mientras se hidrata; `null` si no hay selección válida. */
+export function useSeleccionGuardada(): SeleccionCompra | null | undefined {
+  const texto = useTextoDeSesion(CLAVE);
+  return useMemo(() => (texto === undefined ? undefined : interpretar(texto)), [texto]);
 }

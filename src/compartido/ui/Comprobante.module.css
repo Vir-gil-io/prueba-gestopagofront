@@ -10,8 +10,10 @@
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--diente) 100%;
 }
 
+/* En pantallas angostas el sello baja de renglón (a la derecha) en lugar de aplastar el título. */
 .encabezado {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-3);
@@ -21,13 +23,16 @@
   background-image: var(--guilloche);
 }
 
+/* break-word (no anywhere): una palabra solo se corta si no cabe sola en el renglón. */
 .titulo {
   font-size: var(--texto-m);
   font-weight: 700;
+  overflow-wrap: break-word;
 }
 
 .sello {
   flex: none;
+  margin-left: auto;
   padding: var(--espacio-1) var(--espacio-3);
   border: 4px double currentColor;
   border-radius: var(--radio-control);

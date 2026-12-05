@@ -1,0 +1,270 @@
+/* Confirmación y resultado: la misma hoja que el detalle del servicio, para que el flujo se lea como uno solo. */
+.hoja,
+.hojaResultado {
+  display: grid;
+  gap: var(--espacio-5);
+  margin: 0 auto;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+  border: var(--borde-fino);
+  border-top: 3px solid var(--tinta);
+  border-radius: var(--radio-hoja);
+  background: var(--superficie);
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+.hoja {
+  max-width: 44rem;
+}
+
+.hojaResultado {
+  max-width: 40rem;
+}
+
+.titulo {
+  font-size: var(--texto-xl);
+}
+
+/* En el resultado el título recibe el foco para que el lector de pantalla lo anuncie; no es un control. */
+.titulo:focus {
+  outline: none;
+}
+
+.bajada {
+  max-width: var(--ancho-lectura);
+  color: var(--atenuado);
+}
+
+/* Resumen: lo que se paga, con el total separado por una perforación. */
+.resumen {
+  border: var(--borde-fino);
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+}
+
+.cabeceraResumen {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  border-bottom: 1px dashed var(--guilloche-1);
+}
+
+.nombreServicio {
+  font-size: var(--texto-m);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.filas {
+  display: grid;
+  margin: 0;
+  padding: 0 var(--espacio-4);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-1) var(--espacio-4);
+  padding: var(--espacio-3) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--guilloche-2) 60%, transparent);
+}
+
+.fila dt {
+  color: var(--atenuado);
+}
+
+.fila dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.fila.total {
+  border-top: 1px dashed var(--guilloche-1);
+  border-bottom: 0;
+  font-size: var(--texto-m);
+}
+
+.fila.total dt {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+/* Teléfono, referencia y cifras: la tipografía de datos distingue 0 de O y alinea los dígitos. */
+.datos {
+  font-family: var(--fuente-datos);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Cuenta de cargo: de dónde sale el dinero y cuánto queda. */
+.cargo {
+  display: grid;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  border-left: 4px solid var(--tinta);
+  background: color-mix(in srgb, var(--papel) 40%, var(--superficie));
+}
+
+.cuentaCargo {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.saldos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--espacio-3) var(--espacio-5);
+  margin: 0;
+}
+
+.saldos dt {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+.saldos dd {
+  margin: 0;
+  font-size: var(--texto-m);
+  font-weight: 700;
+}
+
+/* Pagar: el botón principal manda; "Cambiar datos" queda como salida discreta. */
+.pagar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3) var(--espacio-5);
+  padding-top: var(--espacio-4);
+  border-top: var(--borde-fino);
+}
+
+.pagar > button {
+  min-width: 14rem;
+}
+
+.enlaceSecundario {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min);
+  color: var(--tinta);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.nota {
+  flex-basis: 100%;
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+/* Procesando y verificando: el giro dice que algo pasa; el texto, qué y cuánto puede tardar. */
+.procesando {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  border-left: 4px solid var(--guilloche-1);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+}
+
+.procesando p + p {
+  margin-top: var(--espacio-1);
+  color: var(--atenuado);
+}
+
+.giro {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+.procesandoTitulo {
+  font-weight: 700;
+}
+
+.desenlace {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.enlacePrincipal,
+.enlaceAccion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-min);
+  padding: 0 var(--espacio-5);
+  border: 2px solid var(--tinta);
+  border-radius: var(--radio-control);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.enlacePrincipal {
+  background: var(--tinta);
+  color: var(--superficie);
+}
+
+.enlacePrincipal:hover {
+  background: color-mix(in srgb, var(--tinta) 85%, #000);
+}
+
+.enlaceAccion {
+  background: var(--superficie);
+  color: var(--tinta);
+}
+
+.enlaceAccion:hover {
+  background: var(--papel);
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* En teléfonos los botones ocupan el ancho: más fáciles de alcanzar con el pulgar. */
+@media (max-width: 30rem) {
+  .pagar > button,
+  .acciones > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 48rem) {
+  .hoja,
+  .hojaResultado {
+    padding: var(--espacio-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .giro {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
+
+  .enlacePrincipal,
+  .enlaceAccion {
+    transition: none;
+  }
+}
