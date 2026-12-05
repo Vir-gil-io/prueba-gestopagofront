@@ -1,0 +1,14 @@
+.monto {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.normal {
+  font-size: inherit;
+}
+
+.grande {
+  font-size: var(--texto-xl);
+  line-height: 1.1;
+}

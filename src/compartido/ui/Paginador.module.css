@@ -1,0 +1,12 @@
+.paginador {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-5);
+}
+
+.posicion {
+  color: var(--atenuado);
+  white-space: nowrap;
+}

@@ -1,0 +1,19 @@
+.logo {
+  flex: none;
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  object-fit: contain;
+}
+
+.monograma {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid var(--guilloche-1);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--tinta);
+  font-family: var(--fuente-datos);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
