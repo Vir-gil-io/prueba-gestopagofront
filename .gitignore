@@ -8,3 +8,7 @@ playwright-report
 next-env.d.ts
 .superpowers
 .scannerwork
+
+# Instrucciones para agentes generadas localmente
+AGENTS.md
+CLAUDE.md
