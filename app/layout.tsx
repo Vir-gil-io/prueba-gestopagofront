@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from 'next/font/google';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
+import { Proveedores } from '@/compartido/http/Proveedores';
 import './globals.css';
 
 const fuenteTexto = Atkinson_Hyperlegible_Next({
@@ -43,7 +44,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <a className="saltar" href="#contenido">
           Saltar al contenido
         </a>
-        {children}
+        <Proveedores>{children}</Proveedores>
       </body>
     </html>
   );
