@@ -3,12 +3,10 @@ import { expect, test } from './soporte/prueba';
 import { registrarCliente, servicioConDato } from './soporte/api';
 import { esperarCodigo } from './soporte/buzon';
 import { telefonoAleatorio } from './soporte/datos';
-import { anchoDelDocumento, botonPagar, elegirServicio, ingresar } from './soporte/ui';
+import { anchoDelDocumento, botonPagar, elegirServicio, ingresar, vigilarCsp } from './soporte/ui';
 
 test('paginasPrincipalesSinViolacionesDeCsp', async ({ page }) => {
-  const mensajes: string[] = [];
-  page.on('console', (mensaje) => mensajes.push(mensaje.text()));
-  page.on('pageerror', (error) => mensajes.push(error.message));
+  const violacionesCsp = vigilarCsp(page);
   const [cliente, recarga] = await Promise.all([registrarCliente(), servicioConDato('TELEFONO')]);
 
   // La 404 se revisa con y sin sesión: es la única página que Next puede servir sin pasar por el layout de la zona.
@@ -21,6 +19,12 @@ test('paginasPrincipalesSinViolacionesDeCsp', async ({ page }) => {
     await page.goto(ruta);
     await page.waitForLoadState('networkidle');
   }
+  // El QR de la app autenticadora es una imagen data: que la CSP debe permitir (img-src 'self' data:). Basta con
+  // mostrarlo: sin confirmar el código la cuenta queda como estaba.
+  await page.goto('/seguridad');
+  await page.getByRole('button', { name: 'Activar app autenticadora' }).click();
+  await expect(page.getByRole('img', { name: 'Código QR para tu app autenticadora' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
   // Confirmación y resultado de una compra.
   await elegirServicio(page, recarga, telefonoAleatorio());
   await page.waitForLoadState('networkidle');
@@ -28,7 +32,7 @@ test('paginasPrincipalesSinViolacionesDeCsp', async ({ page }) => {
   await expect(page).toHaveURL(/\/compra\/resultado/);
   await page.waitForLoadState('networkidle');
 
-  expect(mensajes.filter((mensaje) => /Content Security Policy/i.test(mensaje))).toEqual([]);
+  expect(violacionesCsp()).toEqual([]);
 });
 
 test('pantallasSinDesplazamientoHorizontalA320px', async ({ page }) => {

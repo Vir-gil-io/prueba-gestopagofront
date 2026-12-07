@@ -328,9 +328,13 @@ describe('useCompra en la confirmación', () => {
 
     await usuario.click(await botonPagarListo());
     const durante = new Event('beforeunload', { cancelable: true });
+    // En jsdom, returnValue de un Event común no guarda lo que se le asigna; el de BeforeUnloadEvent sí.
+    Object.defineProperty(durante, 'returnValue', { value: undefined, writable: true });
     window.dispatchEvent(durante);
 
     expect(durante.defaultPrevented).toBe(true);
+    // Chrome y Edge anteriores a la 119 solo preguntan si returnValue tiene un valor.
+    expect(durante.returnValue).toBe(true);
     respuesta.liberar();
   });
 

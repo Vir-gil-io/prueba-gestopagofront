@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { z } from 'zod';
+import { borrarDeSesion, escribirEnSesion, leerDeSesion } from '@/compartido/almacenSesion';
 import { esquemaEnvioCodigo, esquemaMetodo, type EnvioCodigo } from '@/compartido/contrato/autenticacion';
 
 /** Lo que /ingresar deja a /ingresar/verificacion. Va en sessionStorage: muere con la pestaña. */
@@ -21,33 +22,36 @@ const esquemaEstado = z.object({
 
 export type EstadoVerificacion = z.infer<typeof esquemaEstado>;
 
+/**
+ * Respaldo en memoria para cuando el navegador no deja escribir en sessionStorage (bloqueado por privacidad o sin
+ * espacio): el paso de /ingresar a /ingresar/verificacion es una navegación dentro de la aplicación y lo conserva;
+ * solo una recarga lo pierde, y entonces la verificación pide ingresar de nuevo.
+ */
+let respaldo: string | null = null;
+
+function escribir(texto: string): void {
+  respaldo = escribirEnSesion(CLAVE_VERIFICACION, texto) ? null : texto;
+}
+
+function leer(): string | null {
+  return respaldo ?? leerDeSesion(CLAVE_VERIFICACION);
+}
+
 export function guardarVerificacion(estado: EstadoVerificacion): void {
-  sessionStorage.setItem(CLAVE_VERIFICACION, JSON.stringify(estado));
+  escribir(JSON.stringify(estado));
 }
 
 /** Anota el envío en la verificación en curso. Un ingreso nuevo la reescribe completa y lo olvida. */
 export function anotarEnvioCorreo(envio: EnvioCodigo, enviadoEn: number): void {
   const actual = interpretar(leer());
-  if (!actual) {
-    return;
-  }
-  try {
-    sessionStorage.setItem(CLAVE_VERIFICACION, JSON.stringify({ ...actual, envio: { ...envio, enviadoEn } }));
-  } catch {
-    // Sin almacenamiento, recargar pedirá otro código: lo mismo que antes de anotarlo.
+  if (actual) {
+    escribir(JSON.stringify({ ...actual, envio: { ...envio, enviadoEn } }));
   }
 }
 
 export function borrarVerificacion(): void {
-  sessionStorage.removeItem(CLAVE_VERIFICACION);
-}
-
-function leer(): string | null {
-  try {
-    return sessionStorage.getItem(CLAVE_VERIFICACION);
-  } catch {
-    return null;
-  }
+  respaldo = null;
+  borrarDeSesion(CLAVE_VERIFICACION);
 }
 
 function interpretar(crudo: string | null): EstadoVerificacion | null {

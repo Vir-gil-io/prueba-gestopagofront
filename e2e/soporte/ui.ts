@@ -103,3 +103,14 @@ export interface Pagina<T> {
 export function anchoDelDocumento(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth);
 }
+
+/**
+ * Junta los mensajes de consola y los errores de la página desde ya; la función que devuelve da los que mencionan la
+ * Content Security Policy (Chrome avisa así cada recurso o script que la CSP bloquea).
+ */
+export function vigilarCsp(page: Page): () => string[] {
+  const mensajes: string[] = [];
+  page.on('console', (mensaje) => mensajes.push(mensaje.text()));
+  page.on('pageerror', (error) => mensajes.push(error.message));
+  return () => mensajes.filter((mensaje) => /Content Security Policy/i.test(mensaje));
+}

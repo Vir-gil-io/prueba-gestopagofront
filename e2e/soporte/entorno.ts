@@ -6,9 +6,11 @@ import path from 'node:path';
  * Entorno de las pruebas funcionales. Lo carga `playwright.config.ts` y lo heredan los workers: los secretos se
  * generan una sola vez por corrida con `??=` y nunca se imprimen.
  *
- * Spring corre en 8091 (y no en 8081) para no chocar con el `bootRun` del día a día.
+ * Puertos propios para no chocar con lo del día a día: Spring en 8091 (no 8081, el del `bootRun`), el front en 3300
+ * (no 3000, el de `next dev`) y el simulador en 8199 (no 8099, el de las demostraciones locales). Fuera de CI,
+ * Playwright reutiliza lo que ya escuche en estos puertos, así que solo encuentra servidores de una corrida anterior.
  */
-export const PUERTOS = { web: 3000, spring: 8091, simulador: 8099 } as const;
+export const PUERTOS = { web: 3300, spring: 8091, simulador: 8199 } as const;
 
 export const URL_WEB = `http://localhost:${PUERTOS.web}`;
 export const URL_SPRING = `http://localhost:${PUERTOS.spring}`;

@@ -85,4 +85,20 @@ describe('AvisoInactividad', () => {
     expect(barra()).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
+
+  it('cercaDelLimiteDeOchoHorasAvisaSinOfrecerSeguirAqui', async () => {
+    // En uso, pero a 90 s de la duración máxima: "Seguir aquí" no alargaría nada.
+    fetchFalso.mockImplementation(async () =>
+      respuestaJson({ ...sesionConUltimoUso(0), expiraMaximo: new Date(AHORA + 90_000).toISOString() }),
+    );
+    const { Envoltorio } = crearEnvoltorio();
+    render(<AvisoInactividad />, { wrapper: Envoltorio });
+    await avanzar(10);
+
+    const aviso = screen.getByRole('region', { name: 'Aviso de fin de sesión' });
+    expect(aviso).toHaveTextContent(/Tu sesión llega a su límite de 8 horas en 1:[23]\d\./);
+    expect(screen.getByRole('status')).toHaveTextContent('Tu sesión llega a su límite de 8 horas en menos de 2 minutos.');
+    expect(screen.queryByRole('button', { name: 'Seguir aquí' })).not.toBeInTheDocument();
+    expect(barra()).not.toBeInTheDocument();
+  });
 });

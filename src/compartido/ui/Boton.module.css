@@ -21,7 +21,7 @@
   color: var(--superficie);
 }
 
-.principal:hover:not(:disabled) {
+.principal:hover:not(:disabled, [aria-disabled='true']) {
   background: color-mix(in srgb, var(--tinta) 85%, #000);
 }
 
@@ -31,7 +31,7 @@
   color: var(--tinta);
 }
 
-.secundario:hover:not(:disabled) {
+.secundario:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--papel);
 }
 
@@ -40,7 +40,7 @@
   color: var(--superficie);
 }
 
-.peligro:hover:not(:disabled) {
+.peligro:hover:not(:disabled, [aria-disabled='true']) {
   background: color-mix(in srgb, var(--sello) 85%, #000);
 }
 
@@ -52,8 +52,14 @@
   text-underline-offset: 0.2em;
 }
 
-.boton:disabled:not([aria-busy='true']) {
+/* aria-disabled: el paginador deja sus botones enfocables en los extremos (ver Paginador). */
+.boton:disabled:not([aria-busy='true']),
+.boton[aria-disabled='true'] {
   opacity: 0.55;
+}
+
+.boton[aria-disabled='true'] {
+  cursor: not-allowed;
 }
 
 .boton[aria-busy='true'] {

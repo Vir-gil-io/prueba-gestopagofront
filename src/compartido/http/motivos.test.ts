@@ -4,7 +4,10 @@ import { mensajeDeMotivo } from './motivos';
 describe('mensajeDeMotivo', () => {
   it('cadaMotivoTieneUnMensaje', () => {
     expect(mensajeDeMotivo('SESION_REEMPLAZADA')).toBe('Cerramos esta sesión porque entraste desde otro dispositivo.');
-    expect(mensajeDeMotivo('SESION_EXPIRADA')).toBe('Tu sesión se cerró por inactividad. Vuelve a ingresar.');
+    // Spring responde SESION_EXPIRADA por inactividad y por la duración máxima; el front distingue cuando puede.
+    expect(mensajeDeMotivo('SESION_EXPIRADA')).toBe('Tu sesión venció. Vuelve a ingresar.');
+    expect(mensajeDeMotivo('SESION_INACTIVIDAD')).toBe('Tu sesión se cerró por inactividad. Vuelve a ingresar.');
+    expect(mensajeDeMotivo('SESION_LIMITE')).toBe('Tu sesión llegó a su límite de 8 horas. Vuelve a ingresar.');
     expect(mensajeDeMotivo('SESION_CERRADA')).toBe('Tu sesión se cerró. Vuelve a ingresar.');
     for (const motivo of ['TOKEN_EXPIRADO', 'TOKEN_INVALIDO', 'NO_AUTENTICADO']) {
       expect(mensajeDeMotivo(motivo)).toBe('Ingresa para continuar.');

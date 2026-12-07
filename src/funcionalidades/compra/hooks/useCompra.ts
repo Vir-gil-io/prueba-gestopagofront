@@ -167,9 +167,12 @@ export function useCompra(seleccion: SeleccionCompra, cuenta: Cuenta) {
       return undefined;
     }
     const avisar = (evento: BeforeUnloadEvent) => {
-      if (!saliendoDeLaSesion()) {
-        evento.preventDefault();
+      if (saliendoDeLaSesion()) {
+        return;
       }
+      evento.preventDefault();
+      // Chrome y Edge anteriores a la 119 solo preguntan si returnValue tiene un valor (lo que recomienda MDN).
+      evento.returnValue = true;
     };
     window.addEventListener('beforeunload', avisar);
     return () => window.removeEventListener('beforeunload', avisar);

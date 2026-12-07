@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { AVISO_INACTIVIDAD_MS, INACTIVIDAD_MS, LATIDO_MS } from '@/compartido/config';
+import { cierreDeSesion, type CausaCierre } from '@/compartido/cierreSesion';
+import { AVISO_INACTIVIDAD_MS, LATIDO_MS } from '@/compartido/config';
 import type { SesionConTotp } from '@/compartido/contrato/autenticacion';
 import { pedir } from '@/compartido/http/api';
 import { CLAVE_SESION } from '@/compartido/http/clienteConsultas';
@@ -11,8 +12,10 @@ const UN_SEGUNDO = 1_000;
 
 export interface LatidoSesion {
   sesion: SesionConTotp | null;
-  /** Milisegundos antes de que Spring cierre la sesión por inactividad; `null` mientras no se conoce. */
+  /** Milisegundos antes de que Spring cierre la sesión; `null` mientras no se conoce. */
   restanteMs: number | null;
+  /** Por qué cerrará: sin uso (se evita con "Seguir aquí") o por llegar a la duración máxima (no se puede alargar). */
+  causa: CausaCierre | null;
   /** Registra actividad en el servidor y vuelve a consultar la sesión. */
   seguirAqui(): Promise<void>;
   registrandoActividad: boolean;
@@ -42,8 +45,8 @@ export function useLatidoSesion(): LatidoSesion {
 
   // `reloj` solo avanza con temporizadores: el render usa el mayor entre él y el momento de la última respuesta.
   const [reloj, setReloj] = useState(0);
-  const ultimoUso = consulta.data ? Date.parse(consulta.data.ultimoUso) : Number.NaN;
-  const cierre = Number.isNaN(ultimoUso) ? null : ultimoUso + INACTIVIDAD_MS;
+  const proximoCierre = cierreDeSesion(consulta.data);
+  const cierre = proximoCierre?.en ?? null;
   const ahora = Math.max(reloj, consulta.dataUpdatedAt);
   const restanteMs = cierre === null ? null : Math.max(0, cierre - ahora);
 
@@ -73,6 +76,7 @@ export function useLatidoSesion(): LatidoSesion {
   return {
     sesion: consulta.data ?? null,
     restanteMs,
+    causa: proximoCierre?.causa ?? null,
     seguirAqui: async () => {
       await actividad.mutateAsync();
     },

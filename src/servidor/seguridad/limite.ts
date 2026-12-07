@@ -8,13 +8,17 @@ export const VENTANA_MS = 60_000;
 const solicitudes = new Map<string, number[]>();
 
 /**
- * IP del cliente. En Railway manda X-Real-IP, que pone su proxy de entrada; el primer valor de X-Forwarded-For
- * lo escribe quien llama y solo se usa fuera de Railway (local y pruebas funcionales).
+ * IP del cliente.
+ * - En Railway manda X-Real-IP, que pone su proxy de entrada. Se reconoce por RAILWAY_ENVIRONMENT_ID, que Railway
+ *   inyecta en cada despliegue (la guía de despliegue trae la prueba de que su proxy lo sobrescribe).
+ * - Fuera de Railway nadie garantiza X-Real-IP y no se cree. Se usa la última IP de X-Forwarded-For: la agrega el
+ *   proxy propio, y las anteriores las pudo escribir quien llama. En local y en las pruebas funcionales no hay proxy
+ *   y es la única.
  */
 function ipDe(req: NextRequest): string {
-  const real = req.headers.get('x-real-ip')?.trim();
-  const primera = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return real || primera || 'desconocida';
+  const real = process.env.RAILWAY_ENVIRONMENT_ID ? req.headers.get('x-real-ip')?.trim() : undefined;
+  const ultima = req.headers.get('x-forwarded-for')?.split(',').pop()?.trim();
+  return real || ultima || 'desconocida';
 }
 
 /** Ventana deslizante: como máximo `limite` solicitudes por IP en los últimos `ventanaMs`. */

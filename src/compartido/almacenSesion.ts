@@ -20,11 +20,14 @@ export function leerDeSesion(clave: string): string | null {
   }
 }
 
-export function escribirEnSesion(clave: string, valor: string): void {
+/** Devuelve si quedó guardado. Sin espacio o bloqueado no lanza: quien llama decide si tiene otro respaldo. */
+export function escribirEnSesion(clave: string, valor: string): boolean {
   try {
-    almacenSesion()?.setItem(clave, valor);
+    const almacen = almacenSesion();
+    almacen?.setItem(clave, valor);
+    return almacen !== null;
   } catch {
-    // Sin espacio o bloqueado: la pantalla siguiente pedirá empezar de nuevo.
+    return false;
   }
 }
 

@@ -6,6 +6,11 @@ import { CLAVE_SESION } from './clienteConsultas';
 import { ErrorApi } from './ErrorApi';
 
 const reemplazada = new ErrorApi(401, 'SESION_REEMPLAZADA', 'Iniciaste sesión en otro dispositivo.');
+const expirada = new ErrorApi(401, 'SESION_EXPIRADA', 'Tu sesión expiró; inicia sesión de nuevo');
+
+function sesionGuardada(ultimoUso: string, expiraMaximo: string) {
+  return { plataforma: 'WEB', dispositivo: 'Chrome en Windows', inicio: '2026-12-05T10:00:00Z', ultimoUso, expiraMaximo };
+}
 
 describe('crearClienteConsultas', () => {
   it('un401RedirigeAIngresarConElMotivo', async () => {
@@ -14,6 +19,33 @@ describe('crearClienteConsultas', () => {
     renderHook(() => useQuery({ queryKey: ['x'], queryFn: () => Promise.reject(reemplazada) }), { wrapper: Envoltorio });
 
     await waitFor(() => expect(redirigir).toHaveBeenCalledWith('/ingresar?motivo=SESION_REEMPLAZADA'));
+  });
+
+  it('unaSesionVencidaPorInactividadLoDiceAlRedirigir', async () => {
+    const { Envoltorio, cliente, redirigir } = crearEnvoltorio();
+    cliente.setQueryData(CLAVE_SESION, sesionGuardada('2026-12-05T12:00:00Z', '2026-12-05T18:00:00Z'));
+
+    renderHook(() => useQuery({ queryKey: ['a'], queryFn: () => Promise.reject(expirada) }), { wrapper: Envoltorio });
+
+    await waitFor(() => expect(redirigir).toHaveBeenCalledWith('/ingresar?motivo=SESION_INACTIVIDAD'));
+  });
+
+  it('unaSesionQueLlegoASuLimiteLoDiceAlRedirigir', async () => {
+    // En uso hasta el final: los 15 min sin uso caerían después de la duración máxima.
+    const { Envoltorio, cliente, redirigir } = crearEnvoltorio();
+    cliente.setQueryData(CLAVE_SESION, sesionGuardada('2026-12-05T17:55:00Z', '2026-12-05T18:00:00Z'));
+
+    renderHook(() => useQuery({ queryKey: ['b'], queryFn: () => Promise.reject(expirada) }), { wrapper: Envoltorio });
+
+    await waitFor(() => expect(redirigir).toHaveBeenCalledWith('/ingresar?motivo=SESION_LIMITE'));
+  });
+
+  it('sinDatosDeLaSesionElVencimientoNoInventaUnaCausa', async () => {
+    const { Envoltorio, redirigir } = crearEnvoltorio();
+
+    renderHook(() => useQuery({ queryKey: ['c'], queryFn: () => Promise.reject(expirada) }), { wrapper: Envoltorio });
+
+    await waitFor(() => expect(redirigir).toHaveBeenCalledWith('/ingresar?motivo=SESION_EXPIRADA'));
   });
 
   it('usuarioInactivoTambienRedirige', async () => {
@@ -87,6 +119,20 @@ describe('crearClienteConsultas', () => {
     const sesion = cliente.getQueryData<{ ultimoUso: string; dispositivo: string }>(CLAVE_SESION);
     expect(Date.parse(sesion?.ultimoUso ?? '')).toBeGreaterThanOrEqual(antes);
     expect(sesion?.dispositivo).toBe('Chrome en Windows');
+  });
+
+  it('unaRespuestaAMenosDeUnMinutoDelUltimoUsoNoLoMueve', async () => {
+    // Spring solo escribe ultimo_uso si pasó un minuto: moverlo aquí haría la cuenta regresiva más larga que la real.
+    const { Envoltorio, cliente } = crearEnvoltorio();
+    const hace30Segundos = new Date(Date.now() - 30_000).toISOString();
+    cliente.setQueryData(CLAVE_SESION, { ultimoUso: hace30Segundos, dispositivo: 'Chrome en Windows' });
+
+    const { result } = renderHook(() => useQuery({ queryKey: ['historial'], queryFn: () => Promise.resolve([]) }), {
+      wrapper: Envoltorio,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(cliente.getQueryData<{ ultimoUso: string }>(CLAVE_SESION)?.ultimoUso).toBe(hace30Segundos);
   });
 
   it('elLatidoNoCuentaComoActividad', async () => {

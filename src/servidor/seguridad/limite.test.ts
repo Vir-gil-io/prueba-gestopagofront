@@ -15,12 +15,17 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
+
+function conEncabezados(encabezados: Record<string, string>): NextRequest {
+  return new NextRequest('http://localhost:3000/api/auth/login', { method: 'POST', headers: encabezados });
+}
 
 describe('limitarPorIp', () => {
   it('laSolicitud21EnUnMinutoSeRechazaConRetryAfter', () => {
     for (let i = 0; i < 20; i++) {
-      expect(limitarPorIp(desde('203.0.113.7, 10.0.0.1'))).toEqual({ permitido: true });
+      expect(limitarPorIp(desde('10.0.0.1, 203.0.113.7'))).toEqual({ permitido: true });
       vi.advanceTimersByTime(1_000);
     }
 
@@ -48,13 +53,33 @@ describe('limitarPorIp', () => {
     expect(limitarPorIp(desde('203.0.113.7')).permitido).toBe(true);
   });
 
+  it('fueraDeRailwayCuentaPorLaIpQueAgregaElProxyAunqueInventenLasAnteriores', () => {
+    // Cada proxy agrega al final la IP de quien le habló; lo que va antes lo pudo escribir quien llama.
+    for (let i = 0; i < 20; i++) {
+      expect(limitarPorIp(desde(`10.0.0.${i}, 203.0.113.7`)).permitido).toBe(true);
+    }
+
+    expect(limitarPorIp(desde('10.0.0.250, 203.0.113.7')).permitido).toBe(false);
+  });
+
+  it('fueraDeRailwayNoCreeEnXRealIp', () => {
+    // Sin el proxy de Railway nadie sobrescribe X-Real-IP: cambiarlo en cada intento no debe esquivar el límite.
+    for (let i = 0; i < 20; i++) {
+      expect(limitarPorIp(conEncabezados({ 'x-real-ip': `10.0.0.${i}`, 'x-forwarded-for': '203.0.113.7' })).permitido).toBe(
+        true,
+      );
+    }
+
+    expect(
+      limitarPorIp(conEncabezados({ 'x-real-ip': '10.0.0.250', 'x-forwarded-for': '203.0.113.7' })).permitido,
+    ).toBe(false);
+  });
+
   it('detrasDeRailwayCuentaPorXRealIpAunqueCambieXForwardedFor', () => {
-    // Railway pone X-Real-IP con la IP del cliente; X-Forwarded-For lo puede inventar quien llama.
+    // Railway inyecta RAILWAY_ENVIRONMENT_ID en cada despliegue y su proxy pone X-Real-IP con la IP del cliente.
+    vi.stubEnv('RAILWAY_ENVIRONMENT_ID', 'produccion');
     const conIpReal = (inventada: string) =>
-      new NextRequest('http://localhost:3000/api/auth/login', {
-        method: 'POST',
-        headers: { 'x-real-ip': '198.51.100.9', 'x-forwarded-for': inventada },
-      });
+      conEncabezados({ 'x-real-ip': '198.51.100.9', 'x-forwarded-for': inventada });
     for (let i = 0; i < 20; i++) {
       expect(limitarPorIp(conIpReal(`10.0.0.${i}`)).permitido).toBe(true);
     }

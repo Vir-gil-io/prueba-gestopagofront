@@ -2,7 +2,7 @@ import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './soporte/prueba';
 import { registrarCliente } from './soporte/api';
 import { EJECUTIVO } from './soporte/entorno';
-import { anchoDelDocumento, ingresar } from './soporte/ui';
+import { anchoDelDocumento, ingresar, vigilarCsp } from './soporte/ui';
 
 /** Captura a 1280 y a 320 px para la revisión visual, y afirma que a 320 no hay desplazamiento horizontal. */
 async function capturar(page: Page, testInfo: TestInfo, nombre: string): Promise<void> {
@@ -19,6 +19,8 @@ async function capturar(page: Page, testInfo: TestInfo, nombre: string): Promise
 }
 
 test('ejecutivoAbonaSaldoConConfirmacion', async ({ page }, testInfo) => {
+  // El panel del ejecutivo tiene su propio layout: también se revisa que no viole la CSP.
+  const violacionesCsp = vigilarCsp(page);
   const cliente = await registrarCliente();
   await ingresar(page, EJECUTIVO.correo, EJECUTIVO.password);
   await expect(page).toHaveURL(/\/ejecutivo\/clientes$/);
@@ -54,4 +56,6 @@ test('ejecutivoAbonaSaldoConConfirmacion', async ({ page }, testInfo) => {
   await expect(page).toHaveURL(/\/ejecutivo\/abonos$/);
   await expect(page.getByRole('table', { name: 'Abonos realizados' })).toContainText('$250.00');
   await capturar(page, testInfo, 'abonos');
+
+  expect(violacionesCsp()).toEqual([]);
 });

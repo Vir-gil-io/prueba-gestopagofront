@@ -1,4 +1,7 @@
 import { hashKey, MutationCache, QueryCache, QueryClient, type QueryKey } from '@tanstack/react-query';
+import { cierreDeSesion } from '@/compartido/cierreSesion';
+import { INTERVALO_ULTIMO_USO_MS } from '@/compartido/config';
+import type { Sesion } from '@/compartido/contrato/comun';
 import { navegarFuera } from '@/compartido/navegacion';
 import { ErrorApi, sesionTerminada } from './ErrorApi';
 
@@ -27,6 +30,18 @@ export function reintentarConsulta(fallas: number, error: unknown): boolean {
 }
 
 /**
+ * Spring responde SESION_EXPIRADA por inactividad y por la duración máxima. Con la sesión que ya conoce el latido se
+ * sabe cuál de los dos plazos llegó primero; sin ella no se inventa una causa.
+ */
+function motivoDeVencimiento(sesion: Sesion | undefined): string {
+  const cierre = cierreDeSesion(sesion);
+  if (!cierre) {
+    return 'SESION_EXPIRADA';
+  }
+  return cierre.causa === 'LIMITE' ? 'SESION_LIMITE' : 'SESION_INACTIVIDAD';
+}
+
+/**
  * QueryClient de la aplicación. Una sesión terminada (401, o 403 por usuario inactivo) lleva a /ingresar con el
  * motivo, una sola vez aunque fallen varias peticiones a la vez.
  */
@@ -38,15 +53,24 @@ export function crearClienteConsultas(redirigir: (url: string) => void = navegar
       return;
     }
     redirigiendo = true;
-    redirigir(`/ingresar?motivo=${encodeURIComponent(error.tipo)}`);
+    const motivo = error.tipo === 'SESION_EXPIRADA' ? motivoDeVencimiento(cliente.getQueryData(CLAVE_SESION)) : error.tipo;
+    redirigir(`/ingresar?motivo=${encodeURIComponent(motivo)}`);
   };
 
   // Spring cuenta como actividad toda petición con sesión salvo el latido; así, si la persona sigue usando la
-  // aplicación, el aviso de inactividad se va sin esperar al siguiente latido.
+  // aplicación, el aviso de inactividad se va sin esperar al siguiente latido. Se copia la regla de Spring: solo
+  // escribe ultimo_uso si pasó un minuto desde el guardado, así la cuenta regresiva no queda por encima de la real.
   const registrarActividad = () => {
-    cliente.setQueryData<{ ultimoUso: string }>(CLAVE_SESION, (sesion) =>
-      sesion ? { ...sesion, ultimoUso: new Date().toISOString() } : sesion,
-    );
+    cliente.setQueryData<{ ultimoUso: string }>(CLAVE_SESION, (sesion) => {
+      if (!sesion) {
+        return sesion;
+      }
+      const ahora = Date.now();
+      const guardado = Date.parse(sesion.ultimoUso);
+      return ahora - guardado >= INTERVALO_ULTIMO_USO_MS || Number.isNaN(guardado)
+        ? { ...sesion, ultimoUso: new Date(ahora).toISOString() }
+        : sesion;
+    });
   };
 
   const cliente: QueryClient = new QueryClient({

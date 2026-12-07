@@ -33,8 +33,10 @@ export function verificarOrigen(req: NextRequest): ErrorApiCuerpo | null {
   if (!origen) {
     return RECHAZO;
   }
-  // Detrás del proxy de Railway, Host es el del contenedor y X-Forwarded-Host el público.
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  // Detrás del proxy de Railway, Host es el del contenedor y X-Forwarded-Host el público. Con varios proxies es una
+  // lista y el primero es el host que pidió el navegador.
+  const reenviado = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const host = reenviado || req.headers.get('host');
   if (!host || hostDeOrigen(origen) !== host) {
     return RECHAZO;
   }

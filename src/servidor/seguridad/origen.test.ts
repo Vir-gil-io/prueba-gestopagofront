@@ -55,4 +55,16 @@ describe('verificarOrigen', () => {
     };
     expect(verificarOrigen(peticion(detrasDelProxy, 'http://contenedor-interno:8080/api/auth/login'))).toBeNull();
   });
+
+  it('conVariosProxiesTomaElPrimerHostReenviado', () => {
+    // Cada proxy agrega el host que recibió; el primero es el que escribió la persona en el navegador.
+    const dosProxies = {
+      ...validos,
+      host: 'contenedor-interno:8080',
+      'x-forwarded-host': 'ventanilla.up.railway.app, balanceador-interno:8080',
+      origin: 'https://ventanilla.up.railway.app',
+    };
+    expect(verificarOrigen(peticion(dosProxies, 'http://contenedor-interno:8080/api/auth/login'))).toBeNull();
+    expect(verificarOrigen(peticion({ ...dosProxies, origin: 'https://balanceador-interno:8080' }))).not.toBeNull();
+  });
 });
