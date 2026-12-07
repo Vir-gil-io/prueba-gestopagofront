@@ -119,6 +119,11 @@
   white-space: nowrap;
 }
 
+/* Los encabezados de columnas numéricas se alinean como sus cifras, pero hablan con la letra de los demás. */
+.tabla thead .numero {
+  font-family: var(--fuente-texto);
+}
+
 .nombreFila {
   font-weight: 700;
 }
@@ -384,8 +389,10 @@
     display: grid;
     grid-template-columns: 7.5rem minmax(0, 1fr);
     gap: var(--espacio-2);
+    justify-items: start;
     padding: 0;
     border: 0;
+    overflow-wrap: anywhere;
   }
 
   .apilable tbody td::before {
@@ -424,6 +431,18 @@
     justify-items: start;
     flex-basis: 100%;
     margin-left: 0;
+  }
+}
+
+/* En los teléfonos más angostos la etiqueta va arriba: la CURP (18 caracteres) cabe completa en un renglón. */
+@media (max-width: 24rem) {
+  .apilable tbody :is(th, td) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .apilable tbody tr {
+    gap: var(--espacio-2);
   }
 }
 

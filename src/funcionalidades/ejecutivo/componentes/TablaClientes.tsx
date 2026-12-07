@@ -4,6 +4,7 @@ import type { Cliente } from '@/compartido/contrato/clientes';
 import { Estatus } from './Estatus';
 import { nombreCompleto } from './formato';
 import estilos from './Ejecutivo.module.css';
+import { Correo } from '@/compartido/ui/Correo';
 
 /** En pantallas angostas cada renglón se apila: la etiqueta de cada dato sale de data-etiqueta. */
 export function TablaClientes({
@@ -41,7 +42,7 @@ export function TablaClientes({
                 {cliente.datosPersonales.curp}
               </td>
               <td data-etiqueta="Correo" className={estilos.correo}>
-                {cliente.contacto.correo}
+                <Correo valor={cliente.contacto.correo} />
               </td>
               <td data-etiqueta="Estatus">
                 <Estatus texto={cliente.activo ? 'Activo' : 'Dado de baja'} activo={cliente.activo} />

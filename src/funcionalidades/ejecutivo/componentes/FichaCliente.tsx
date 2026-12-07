@@ -16,6 +16,7 @@ import { Estatus } from './Estatus';
 import { nombreCompleto } from './formato';
 import { ReinicioSegundoFactor } from './ReinicioSegundoFactor';
 import estilos from './Ejecutivo.module.css';
+import { Correo } from '@/compartido/ui/Correo';
 
 function Ficha({ cliente }: { cliente: Cliente }) {
   const idCuentas = useId();
@@ -42,7 +43,9 @@ function Ficha({ cliente }: { cliente: Cliente }) {
         </div>
         <div>
           <dt>Correo</dt>
-          <dd className={estilos.correo}>{contacto.correo}</dd>
+          <dd className={estilos.correo}>
+            <Correo valor={contacto.correo} />
+          </dd>
         </div>
         <div>
           <dt>Teléfono móvil</dt>
