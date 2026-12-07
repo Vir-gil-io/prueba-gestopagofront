@@ -3,7 +3,7 @@ import { expect, test } from './soporte/prueba';
 import { registrarCliente, servicioConDato } from './soporte/api';
 import { esperarCodigo } from './soporte/buzon';
 import { telefonoAleatorio } from './soporte/datos';
-import { anchoDelDocumento, elegirServicio, ingresar } from './soporte/ui';
+import { anchoDelDocumento, botonPagar, elegirServicio, ingresar } from './soporte/ui';
 
 test('paginasPrincipalesSinViolacionesDeCsp', async ({ page }) => {
   const mensajes: string[] = [];
@@ -11,15 +11,22 @@ test('paginasPrincipalesSinViolacionesDeCsp', async ({ page }) => {
   page.on('pageerror', (error) => mensajes.push(error.message));
   const [cliente, recarga] = await Promise.all([registrarCliente(), servicioConDato('TELEFONO')]);
 
-  for (const ruta of ['/ingresar', '/registro']) {
+  // La 404 se revisa con y sin sesión: es la única página que Next puede servir sin pasar por el layout de la zona.
+  for (const ruta of ['/ingresar', '/registro', '/pagina-que-no-existe']) {
     await page.goto(ruta);
     await page.waitForLoadState('networkidle');
   }
   await ingresar(page, cliente.correo, cliente.password);
-  for (const ruta of ['/catalogo', `/catalogo/${recarga.idServicio}`, '/historial', '/seguridad']) {
+  for (const ruta of ['/catalogo', `/catalogo/${recarga.idServicio}`, '/historial', '/seguridad', '/pagina-que-no-existe']) {
     await page.goto(ruta);
     await page.waitForLoadState('networkidle');
   }
+  // Confirmación y resultado de una compra.
+  await elegirServicio(page, recarga, telefonoAleatorio());
+  await page.waitForLoadState('networkidle');
+  await botonPagar(page).click();
+  await expect(page).toHaveURL(/\/compra\/resultado/);
+  await page.waitForLoadState('networkidle');
 
   expect(mensajes.filter((mensaje) => /Content Security Policy/i.test(mensaje))).toEqual([]);
 });

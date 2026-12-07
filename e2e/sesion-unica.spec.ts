@@ -21,10 +21,14 @@ test('entrarEnOtroNavegadorPideCerrarLaSesionAnteriorYLaInvalida', async ({ brow
   expect(ingresoB.esperoPrimerEnvio, 'B entró a menos de 60 s del código de A').toBe(true);
   await expect(b).toHaveURL(/\/catalogo$/);
 
-  // La sesión de A la invalidó el servidor: al navegar termina en ingresar con el motivo.
+  // La sesión de A la invalidó el servidor: A no hace nada y su latido (cada minuto) la lleva a ingresar con el
+  // motivo. Se espera al latido en vez de navegar: navegar justo cuando llega el latido (los dos rondan el minuto)
+  // borra la cookie a media carga y la página llega a ingresar sin el motivo.
+  await expect(a).toHaveURL(/\/ingresar\?motivo=SESION_REEMPLAZADA/, { timeout: 75_000 });
+  await expect(a.getByText('Cerramos esta sesión porque entraste desde otro dispositivo.')).toBeVisible();
+  // Y ya no puede volver a una página protegida.
   await a.goto('/historial');
   await expect(a).toHaveURL(/\/ingresar/);
-  await expect(a.getByText('Cerramos esta sesión porque entraste desde otro dispositivo.')).toBeVisible();
 
   // B sigue dentro y el cliente recibió el aviso del acceso nuevo.
   await b.reload();
