@@ -8,6 +8,7 @@ import { Aviso } from '@/compartido/ui/Aviso';
 import { Boton } from '@/compartido/ui/Boton';
 import { enviarCodigoCorreo } from '../api/autenticacion';
 import { minutosYSegundos, useCuentaRegresiva } from '../hooks/useCuentaRegresiva';
+import { MENSAJE_ESPERA_PRIMER_ENVIO } from '../mensajes';
 import estilos from './Autenticacion.module.css';
 
 const DESAFIO_TERMINADO = new Set(['DESAFIO_INVALIDO', 'DESAFIO_BLOQUEADO']);
@@ -23,13 +24,17 @@ export interface PanelCorreoProps {
 export function PanelCorreo({ activo, correoEnmascarado, onDesafioTerminado }: PanelCorreoProps) {
   const cuenta = useCuentaRegresiva(0);
   const [enviado, setEnviado] = useState<EnvioCodigo | null>(null);
+  // El primer envío topó con la espera: al terminarla se envía solo, una vez.
+  const [primerEnvioEnEspera, setPrimerEnvioEnEspera] = useState(false);
   const yaPedido = useRef(false);
+  const envioAutomatico = useRef(false);
 
   const envio = useMutation({
     mutationFn: enviarCodigoCorreo,
     meta: { manejarSesion: false },
     onSuccess: (respuesta) => {
       setEnviado(respuesta);
+      setPrimerEnvioEnEspera(false);
       cuenta.reiniciar(respuesta.reenviarEnSegundos);
     },
     onError: (error) => {
@@ -39,6 +44,10 @@ export function PanelCorreo({ activo, correoEnmascarado, onDesafioTerminado }: P
       }
       if (error instanceof ErrorApi && error.reintentarEnSegundos !== undefined) {
         cuenta.reiniciar(error.reintentarEnSegundos);
+        if (error.tipo === 'ESPERA_REENVIO' && enviado === null) {
+          envioAutomatico.current = false;
+          setPrimerEnvioEnEspera(true);
+        }
       }
     },
   });
@@ -51,11 +60,20 @@ export function PanelCorreo({ activo, correoEnmascarado, onDesafioTerminado }: P
     }
   }, [activo, enviar]);
 
+  useEffect(() => {
+    if (activo && primerEnvioEnEspera && cuenta.restante === 0 && !envioAutomatico.current) {
+      envioAutomatico.current = true;
+      enviar();
+    }
+  }, [activo, primerEnvioEnEspera, cuenta.restante, enviar]);
+
   const error = envio.error;
   // Una espera (429) no es una falla: el código anterior sigue sirviendo.
   const esEspera = error instanceof ErrorApi && error.status === 429;
   const destino = enviado?.correoEnmascarado ?? correoEnmascarado;
   const minutos = enviado ? Math.max(1, Math.round(enviado.expiraEn / 60)) : 0;
+  // "Reenviar" solo cuando este ingreso ya recibió un código.
+  const verbo = enviado ? 'Reenviar código' : 'Enviar código';
 
   return (
     <div className={estilos.envio} hidden={!activo}>
@@ -72,10 +90,14 @@ export function PanelCorreo({ activo, correoEnmascarado, onDesafioTerminado }: P
           </>
         )}
       </p>
-      {error && (
-        <Aviso key={envio.submittedAt} tono={esEspera ? 'pendiente' : 'error'}>
-          {error.message}
-        </Aviso>
+      {primerEnvioEnEspera ? (
+        <Aviso tono="pendiente">{MENSAJE_ESPERA_PRIMER_ENVIO}</Aviso>
+      ) : (
+        error && (
+          <Aviso key={envio.submittedAt} tono={esEspera ? 'pendiente' : 'error'}>
+            {error.message}
+          </Aviso>
+        )
       )}
       <div>
         <Boton
@@ -84,7 +106,7 @@ export function PanelCorreo({ activo, correoEnmascarado, onDesafioTerminado }: P
           cargando={envio.isPending}
           onClick={() => enviar()}
         >
-          {cuenta.restante > 0 ? `Reenviar código en ${minutosYSegundos(cuenta.restante)}` : 'Reenviar código'}
+          {cuenta.restante > 0 ? `${verbo} en ${minutosYSegundos(cuenta.restante)}` : verbo}
         </Boton>
       </div>
     </div>

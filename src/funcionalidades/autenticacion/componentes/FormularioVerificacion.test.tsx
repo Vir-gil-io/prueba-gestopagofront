@@ -106,7 +106,31 @@ describe('FormularioVerificacion', () => {
     expect(await screen.findByRole('button', { name: /Reenviar código en 1:00/ })).toBeDisabled();
   });
 
-  it('esperaDelServidorReiniciaElContador', async () => {
+  it('esperaDelServidorAlReenviarReiniciaElContador', async () => {
+    guardarDesafio(['CORREO']);
+    let llamadas = 0;
+    simularBff({
+      '/api/auth/codigo-correo': () => {
+        llamadas += 1;
+        return llamadas === 1
+          ? exito({ reenviarEnSegundos: 1, expiraEn: 300, correoEnmascarado: 'j•••@gmail.com' })
+          : fallo(429, 'ESPERA_REENVIO', 'Espera 42 segundos para pedir otro código', {}, { 'Retry-After': '42' });
+      },
+    });
+    const { usuario } = pintar();
+    await screen.findByRole('button', { name: /Reenviar código en/ });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+
+    await usuario.click(screen.getByRole('button', { name: 'Reenviar código' }));
+
+    expect(await screen.findByRole('button', { name: /Reenviar código en 0:42/ })).toBeDisabled();
+    // Ya hay un código de este ingreso: el aviso de la espera es el del servidor.
+    expect(screen.getByText('Espera 42 segundos para pedir otro código')).toBeInTheDocument();
+  });
+
+  it('siElPrimerEnvioTopaConLaEsperaExplicaQueAunNoHayCodigo', async () => {
     guardarDesafio(['CORREO']);
     simularBff({
       '/api/auth/codigo-correo': () =>
@@ -114,7 +138,39 @@ describe('FormularioVerificacion', () => {
     });
     pintar();
 
-    expect(await screen.findByRole('button', { name: /Reenviar código en 0:42/ })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /^Enviar código en 0:42/ })).toBeDisabled();
+    expect(
+      screen.getByText(
+        'Hace un momento enviamos un código para otro inicio de sesión. Te enviaremos el de este en cuanto termine la espera.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/pedir otro código/)).not.toBeInTheDocument();
+  });
+
+  it('alTerminarLaEsperaDelPrimerEnvioLoEnviaSolo', async () => {
+    guardarDesafio(['CORREO']);
+    let llamadas = 0;
+    const bff = simularBff({
+      '/api/auth/codigo-correo': () => {
+        llamadas += 1;
+        return llamadas === 1
+          ? fallo(429, 'ESPERA_REENVIO', 'Espera 42 segundos para pedir otro código', {}, { 'Retry-After': '42' })
+          : exito({ reenviarEnSegundos: 60, expiraEn: 300, correoEnmascarado: 'j•••@gmail.com' });
+      },
+    });
+    pintar();
+    await screen.findByRole('button', { name: /^Enviar código en/ });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(43_000);
+    });
+
+    await waitFor(() => expect(bff.llamadasA('/api/auth/codigo-correo')).toHaveLength(2));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Enviamos un código a j•••@gmail.com. Vence en 5 minutos.'),
+    );
+    expect(screen.queryByText(/otro inicio de sesión/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reenviar código en 1:00/ })).toBeDisabled();
   });
 
   it('codigoIncorrectoMuestraLosIntentosRestantes', async () => {
