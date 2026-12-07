@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { z } from 'zod';
-import { esquemaMetodo } from '@/compartido/contrato/autenticacion';
+import { esquemaEnvioCodigo, esquemaMetodo, type EnvioCodigo } from '@/compartido/contrato/autenticacion';
 
 /** Lo que /ingresar deja a /ingresar/verificacion. Va en sessionStorage: muere con la pestaña. */
 export const CLAVE_VERIFICACION = 'ventanilla:verificacion';
@@ -12,12 +12,30 @@ const esquemaEstado = z.object({
   expiraEn: z.number(),
   correoEnmascarado: z.string(),
   siguiente: z.string().nullable(),
+  /**
+   * Último código por correo de este ingreso. Al recargar la página no se pide otro: uno nuevo invalidaría el que ya
+   * está en la bandeja y gastaría uno de los 5 envíos por hora.
+   */
+  envio: esquemaEnvioCodigo.extend({ enviadoEn: z.number() }).optional(),
 });
 
 export type EstadoVerificacion = z.infer<typeof esquemaEstado>;
 
 export function guardarVerificacion(estado: EstadoVerificacion): void {
   sessionStorage.setItem(CLAVE_VERIFICACION, JSON.stringify(estado));
+}
+
+/** Anota el envío en la verificación en curso. Un ingreso nuevo la reescribe completa y lo olvida. */
+export function anotarEnvioCorreo(envio: EnvioCodigo, enviadoEn: number): void {
+  const actual = interpretar(leer());
+  if (!actual) {
+    return;
+  }
+  try {
+    sessionStorage.setItem(CLAVE_VERIFICACION, JSON.stringify({ ...actual, envio: { ...envio, enviadoEn } }));
+  } catch {
+    // Sin almacenamiento, recargar pedirá otro código: lo mismo que antes de anotarlo.
+  }
 }
 
 export function borrarVerificacion(): void {

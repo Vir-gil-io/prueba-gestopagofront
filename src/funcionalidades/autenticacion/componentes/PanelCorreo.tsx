@@ -7,6 +7,7 @@ import { ErrorApi } from '@/compartido/http/ErrorApi';
 import { Aviso } from '@/compartido/ui/Aviso';
 import { Boton } from '@/compartido/ui/Boton';
 import { enviarCodigoCorreo } from '../api/autenticacion';
+import { anotarEnvioCorreo, type EstadoVerificacion } from '../estadoVerificacion';
 import { minutosYSegundos, useCuentaRegresiva } from '../hooks/useCuentaRegresiva';
 import { MENSAJE_ESPERA_PRIMER_ENVIO } from '../mensajes';
 import estilos from './Autenticacion.module.css';
@@ -17,22 +18,44 @@ export interface PanelCorreoProps {
   /** El correo es el método elegido. La primera vez que lo es, se envía el código. */
   activo: boolean;
   correoEnmascarado: string;
+  /** El código que este ingreso ya recibió antes de recargar la página, si lo hay. */
+  envioPrevio?: EstadoVerificacion['envio'];
   onDesafioTerminado: () => void;
 }
 
+/** El envío anterior, si su código sigue vigente: lo que falta para que venza y para poder reenviar. */
+function envioVigente(previo: EstadoVerificacion['envio'], ahora: number): { envio: EnvioCodigo; reenviarEn: number } | null {
+  if (!previo) {
+    return null;
+  }
+  const transcurridos = Math.floor((ahora - previo.enviadoEn) / 1_000);
+  const restante = previo.expiraEn - transcurridos;
+  if (transcurridos < 0 || restante <= 0) {
+    return null;
+  }
+  return {
+    envio: { reenviarEnSegundos: previo.reenviarEnSegundos, expiraEn: restante, correoEnmascarado: previo.correoEnmascarado },
+    reenviarEn: Math.max(0, previo.reenviarEnSegundos - transcurridos),
+  };
+}
+
 /** Envío y reenvío del código por correo, con la espera que marca el servidor. */
-export function PanelCorreo({ activo, correoEnmascarado, onDesafioTerminado }: PanelCorreoProps) {
-  const cuenta = useCuentaRegresiva(0);
-  const [enviado, setEnviado] = useState<EnvioCodigo | null>(null);
+export function PanelCorreo({ activo, correoEnmascarado, envioPrevio, onDesafioTerminado }: PanelCorreoProps) {
+  // Solo al montar: después, cada envío exitoso lo actualiza aquí y en sessionStorage.
+  const [previo] = useState(() => envioVigente(envioPrevio, Date.now()));
+  const cuenta = useCuentaRegresiva(previo?.reenviarEn ?? 0);
+  const [enviado, setEnviado] = useState<EnvioCodigo | null>(previo?.envio ?? null);
   // El primer envío topó con la espera: al terminarla se envía solo, una vez.
   const [primerEnvioEnEspera, setPrimerEnvioEnEspera] = useState(false);
-  const yaPedido = useRef(false);
+  // Con un código vigente de este ingreso no se pide otro al recargar.
+  const yaPedido = useRef(previo !== null);
   const envioAutomatico = useRef(false);
 
   const envio = useMutation({
     mutationFn: enviarCodigoCorreo,
     meta: { manejarSesion: false },
     onSuccess: (respuesta) => {
+      anotarEnvioCorreo(respuesta, Date.now());
       setEnviado(respuesta);
       setPrimerEnvioEnEspera(false);
       cuenta.reiniciar(respuesta.reenviarEnSegundos);

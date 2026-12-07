@@ -29,8 +29,8 @@ function guardarDesafio(metodos: string[], siguiente: string | null = null) {
 
 function pintar() {
   const { Envoltorio, redirigir } = crearEnvoltorio();
-  render(<FormularioVerificacion />, { wrapper: Envoltorio });
-  return { redirigir, usuario: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
+  const vista = render(<FormularioVerificacion />, { wrapper: Envoltorio });
+  return { redirigir, usuario: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }), desmontar: vista.unmount };
 }
 
 async function escribirYVerificar(usuario: ReturnType<typeof userEvent.setup>, codigo: string) {
@@ -85,6 +85,60 @@ describe('FormularioVerificacion', () => {
     expect(campo).toHaveAttribute('inputmode', 'numeric');
     expect(campo).toHaveAttribute('autocomplete', 'one-time-code');
     expect(campo).toHaveAttribute('maxlength', '6');
+  });
+
+  it('recargarLaPaginaNoReenviaElCodigoQueSigueVigente', async () => {
+    // En el teléfono, ir a la app de correo puede descartar la pestaña: al volver, la página se recarga.
+    guardarDesafio(['CORREO']);
+    const bff = simularBff({
+      '/api/auth/codigo-correo': () => exito({ reenviarEnSegundos: 60, expiraEn: 300, correoEnmascarado: 'j•••@gmail.com' }),
+    });
+    const { desmontar } = pintar();
+    await screen.findByRole('button', { name: /Reenviar código en 1:00/ });
+    desmontar();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+
+    pintar();
+
+    expect(await screen.findByRole('button', { name: /Reenviar código en 0:40/ })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Enviamos un código a j•••@gmail.com. Vence en 5 minutos.');
+    expect(screen.queryByText(/otro inicio de sesión/)).not.toBeInTheDocument();
+    expect(bff.llamadasA('/api/auth/codigo-correo')).toHaveLength(1);
+  });
+
+  it('siElCodigoGuardadoYaVencioAlVolverEnviaOtro', async () => {
+    guardarDesafio(['CORREO']);
+    const bff = simularBff({
+      '/api/auth/codigo-correo': () => exito({ reenviarEnSegundos: 60, expiraEn: 300, correoEnmascarado: 'j•••@gmail.com' }),
+    });
+    const { desmontar } = pintar();
+    await screen.findByRole('button', { name: /Reenviar código en 1:00/ });
+    desmontar();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(301_000);
+    });
+
+    pintar();
+
+    await waitFor(() => expect(bff.llamadasA('/api/auth/codigo-correo')).toHaveLength(2));
+  });
+
+  it('unIngresoNuevoNoUsaElEnvioDelAnterior', async () => {
+    guardarDesafio(['CORREO']);
+    const bff = simularBff({
+      '/api/auth/codigo-correo': () => exito({ reenviarEnSegundos: 60, expiraEn: 300, correoEnmascarado: 'j•••@gmail.com' }),
+    });
+    const { desmontar } = pintar();
+    await screen.findByRole('button', { name: /Reenviar código en 1:00/ });
+    desmontar();
+
+    // /ingresar guarda una verificación nueva al volver a escribir la contraseña.
+    guardarDesafio(['CORREO']);
+    pintar();
+
+    await waitFor(() => expect(bff.llamadasA('/api/auth/codigo-correo')).toHaveLength(2));
   });
 
   it('reenviarSeHabilitaAlTerminarElContador', async () => {

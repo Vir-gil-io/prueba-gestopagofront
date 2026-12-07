@@ -148,6 +148,7 @@ function Verificacion({ estado }: { estado: EstadoVerificacion }) {
           <PanelCorreo
             activo={metodo === 'CORREO'}
             correoEnmascarado={estado.correoEnmascarado}
+            envioPrevio={estado.envio}
             onDesafioTerminado={desafioTerminado}
           />
         )}
