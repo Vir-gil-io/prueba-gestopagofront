@@ -3,7 +3,8 @@ import { z } from 'zod';
 /** Sesión activa en el servidor (Spring la devuelve en el login, el latido y el 409 SESION_ACTIVA). */
 export interface Sesion {
   plataforma: 'WEB' | 'MOVIL';
-  dispositivo: string;
+  /** Null si el inicio de sesión no lo mandó (Postman, Swagger o un cliente sin nombre de dispositivo). */
+  dispositivo: string | null;
   inicio: string;
   ultimoUso: string;
   expiraMaximo: string;
@@ -11,7 +12,10 @@ export interface Sesion {
 
 export const esquemaSesion: z.ZodType<Sesion> = z.object({
   plataforma: z.enum(['WEB', 'MOVIL']),
-  dispositivo: z.string(),
+  dispositivo: z
+    .string()
+    .nullish()
+    .transform((valor) => valor ?? null),
   inicio: z.string(),
   ultimoUso: z.string(),
   expiraMaximo: z.string(),

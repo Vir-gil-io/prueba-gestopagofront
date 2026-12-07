@@ -32,6 +32,13 @@ describe('SesionActual', () => {
     expect(screen.getByText(formatearFechaHora(actual.expiraMaximo))).toBeInTheDocument();
   });
 
+  it('sesionSinNombreDeDispositivoLoDice', async () => {
+    simularBff({ '/api/auth/sesion/consulta': () => exito(sesion({ dispositivo: null })) });
+    pintar();
+
+    expect(await screen.findByText('Sin nombre')).toBeInTheDocument();
+  });
+
   it('cerrarSesionLlevaAIngresar', async () => {
     const bff = simularBff({
       '/api/auth/sesion/consulta': () => exito(sesion()),

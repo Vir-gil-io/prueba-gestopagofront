@@ -288,6 +288,18 @@ describe('verificar y reemplazar', () => {
     expect(res.headers.getSetCookie()).toEqual([]);
   });
 
+  it('sesionActivaSinDispositivoTambienDevuelve409', async () => {
+    // Spring deja el dispositivo vacío si el otro inicio no lo mandó (Postman, Swagger o la app).
+    for (const sesionActiva of [{ ...sesionSpring, dispositivo: null }, { ...sesionSpring, dispositivo: undefined }]) {
+      spring('/auth/segundo-factor', 409, error('SESION_ACTIVA', 'Ya tienes una sesión activa', { sesionActiva }));
+
+      const res = await verificar(peticion('/auth/segundo-factor', { cuerpo: { metodo: 'CORREO', codigo: '123456' }, cookies: await cookieDesafio() }));
+
+      expect(res.status).toBe(409);
+      expect((await res.json()).sesionActiva).toMatchObject({ plataforma: sesionSpring.plataforma, dispositivo: null });
+    }
+  });
+
   it('reemplazarAbreLaSesionNueva', async () => {
     spring('/auth/sesion/reemplazo', 200, ok(login()));
     spring('/clientes/consulta', 200, ok(clientes));
@@ -454,5 +466,33 @@ describe('protecciones', () => {
       mensaje: 'Hiciste demasiadas solicitudes. Espera un momento e inténtalo de nuevo.',
     });
     expect(llamadas).toHaveLength(20);
+  });
+
+  it('elLatidoYLaActividadNoGastanElLimiteDeLosIngresos', async () => {
+    // Un salón con 25 pestañas abiertas tras la misma IP pública: cada una manda su latido cada minuto.
+    spring('/auth/sesion/consulta', 200, ok(sesionSpring));
+    spring('/cuentas/consulta', 200, ok({ contenido: [], pagina: 0, tamanio: 1, totalElementos: 0, totalPaginas: 0 }));
+    spring('/auth/login', 401, error('CREDENCIALES_INVALIDAS', 'Correo o contraseña incorrectos'));
+    const sesion = await cookieSesion();
+
+    for (let i = 0; i < 25; i++) {
+      expect((await consultarSesion(peticion('/auth/sesion/consulta', { cuerpo: {}, cookies: sesion, ip: '198.51.100.20' }))).status).toBe(200);
+      expect((await registrarActividad(peticion('/auth/sesion/actividad', { cuerpo: {}, cookies: sesion, ip: '198.51.100.20' }))).status).toBe(200);
+    }
+
+    expect((await iniciar(peticion('/auth/login', { cuerpo: { correo: 'a@b.mx', password: 'x' }, ip: '198.51.100.20' }))).status).toBe(401);
+  });
+
+  it('cerrarBorraLaCookieAunqueLaIpAgotoSuLimite', async () => {
+    spring('/auth/login', 401, error('CREDENCIALES_INVALIDAS', 'Correo o contraseña incorrectos'));
+    spring('/auth/sesion/cierre', 200, ok(null));
+    for (let i = 0; i < 21; i++) {
+      await iniciar(peticion('/auth/login', { cuerpo: { correo: 'a@b.mx', password: 'x' }, ip: '198.51.100.30' }));
+    }
+
+    const res = await cerrar(peticion('/auth/sesion/cierre', { cuerpo: {}, cookies: await cookieSesion(), ip: '198.51.100.30' }));
+
+    expect(res.status).toBe(200);
+    expect(borrada(res, COOKIE_SESION)).toBe(true);
   });
 });

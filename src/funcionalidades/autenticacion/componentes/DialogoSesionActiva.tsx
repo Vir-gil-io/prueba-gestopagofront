@@ -19,7 +19,8 @@ export function describirSesionActiva(sesion: Sesion, ahora: Date): string {
   const donde = sesion.plataforma === 'MOVIL' ? 'la app móvil' : 'otro navegador';
   const hora = formatearHora(sesion.inicio);
   const desde = mismoDia(sesion.inicio, ahora) ? `desde las ${hora}` : `desde el ${formatearDiaMes(sesion.inicio)} a las ${hora}`;
-  return `Tienes una sesión abierta en ${donde} ${desde} (${sesion.dispositivo}).`;
+  const dispositivo = sesion.dispositivo ? ` (${sesion.dispositivo})` : '';
+  return `Tienes una sesión abierta en ${donde} ${desde}${dispositivo}.`;
 }
 
 /** Solo puede haber una sesión: para entrar aquí hay que cerrar la otra, y se pregunta antes. */

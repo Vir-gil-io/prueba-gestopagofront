@@ -170,9 +170,12 @@ export function reemplazar(req: NextRequest): Promise<NextResponse> {
   });
 }
 
-/** Cierra en Spring si hay sesión; pase lo que pase, borra la cookie. */
+/**
+ * Cierra en Spring si hay sesión; pase lo que pase, borra la cookie. Sin límite por IP: el límite protege los
+ * pasos con credenciales, y un 429 aquí dejaría la sesión abierta en una computadora compartida.
+ */
 export async function cerrar(req: NextRequest): Promise<NextResponse> {
-  const rechazo = revisarPeticion(req, true);
+  const rechazo = revisarPeticion(req, false);
   if (rechazo) {
     return rechazo;
   }
@@ -183,9 +186,13 @@ export async function cerrar(req: NextRequest): Promise<NextResponse> {
   return borrarDesafio(aplicarCookie(responderDatos({}), 'borrar'));
 }
 
-/** Latido: no cuenta como actividad en Spring. Agrega si la app autenticadora está activa. */
+/**
+ * Latido: no cuenta como actividad en Spring. Agrega si la app autenticadora está activa. Sin límite por IP: cada
+ * pestaña lo manda cada minuto y, tras una IP compartida (un salón, una oficina), agotaría el de los ingresos.
+ * Spring lo autentica con el JWT.
+ */
 export async function consultarSesion(req: NextRequest): Promise<NextResponse> {
-  const rechazo = revisarPeticion(req, true);
+  const rechazo = revisarPeticion(req, false);
   if (rechazo) {
     return rechazo;
   }
@@ -206,7 +213,8 @@ export async function consultarSesion(req: NextRequest): Promise<NextResponse> {
  * no cuentan como tal: se usa la llamada autenticada más ligera que pueden hacer ambos roles.
  */
 export async function registrarActividad(req: NextRequest): Promise<NextResponse> {
-  const rechazo = revisarPeticion(req, true);
+  // Sin límite por IP, igual que el latido: requiere sesión y Spring la autentica.
+  const rechazo = revisarPeticion(req, false);
   if (rechazo) {
     return rechazo;
   }

@@ -41,7 +41,7 @@ export function SesionActual() {
           </div>
           <div>
             <dt>Dispositivo</dt>
-            <dd>{sesion.dispositivo}</dd>
+            <dd>{sesion.dispositivo ?? 'Sin nombre'}</dd>
           </div>
           <div>
             <dt>Inicio</dt>

@@ -30,6 +30,16 @@ describe('DialogoSesionActiva', () => {
     );
   });
 
+  it('sesionSinNombreDeDispositivoNoMuestraParentesis', () => {
+    render(
+      <DialogoSesionActiva sesion={{ ...WEB_DE_AYER, dispositivo: null }} confirmando={false} onConfirmar={() => {}} onCancelar={() => {}} />,
+    );
+
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Tienes una sesión abierta en otro navegador desde el 3 de diciembre a las 10:42.',
+    );
+  });
+
   it('mientrasConfirmaNoSePuedeCancelarNiRepetir', async () => {
     const onCancelar = vi.fn();
     render(<DialogoSesionActiva sesion={WEB_DE_AYER} confirmando onConfirmar={() => {}} onCancelar={onCancelar} />);
