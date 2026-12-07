@@ -48,6 +48,20 @@ describe('limitarPorIp', () => {
     expect(limitarPorIp(desde('203.0.113.7')).permitido).toBe(true);
   });
 
+  it('detrasDeRailwayCuentaPorXRealIpAunqueCambieXForwardedFor', () => {
+    // Railway pone X-Real-IP con la IP del cliente; X-Forwarded-For lo puede inventar quien llama.
+    const conIpReal = (inventada: string) =>
+      new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: { 'x-real-ip': '198.51.100.9', 'x-forwarded-for': inventada },
+      });
+    for (let i = 0; i < 20; i++) {
+      expect(limitarPorIp(conIpReal(`10.0.0.${i}`)).permitido).toBe(true);
+    }
+
+    expect(limitarPorIp(conIpReal('10.0.0.250')).permitido).toBe(false);
+  });
+
   it('aceptaLimiteYVentanaPropios', () => {
     expect(limitarPorIp(desde('192.0.2.1'), 1, 10_000).permitido).toBe(true);
     expect(limitarPorIp(desde('192.0.2.1'), 1, 10_000)).toEqual({ permitido: false, reintentarEnSegundos: 10 });

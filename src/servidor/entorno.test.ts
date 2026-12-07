@@ -60,6 +60,20 @@ describe('leerEntorno', () => {
     expect(() => leerEntorno()).toThrow('API_URL');
   });
 
+  it('quitarLasBarrasFinalesNoSeDisparaConMilesDeBarras', () => {
+    vi.stubEnv('SESION_COOKIE_CLAVE', CLAVE_VALIDA);
+
+    vi.stubEnv('API_URL', 'https://api.ejemplo.com///');
+    expect(leerEntorno().apiUrl).toBe('https://api.ejemplo.com');
+
+    // Con una expresión que retrocede, 40 000 barras seguidas de otro carácter tardan segundos.
+    const larga = `https://api.ejemplo.com${'/'.repeat(40_000)}x`;
+    vi.stubEnv('API_URL', larga);
+    const inicio = performance.now();
+    expect(leerEntorno().apiUrl).toBe(larga);
+    expect(performance.now() - inicio).toBeLessThan(200);
+  });
+
   it('importarElModuloNoLeeElEntorno', async () => {
     vi.stubEnv('API_URL', '');
     vi.stubEnv('SESION_COOKIE_CLAVE', '');

@@ -7,9 +7,14 @@ export const VENTANA_MS = 60_000;
 /** Marcas de tiempo por IP. En memoria: basta para una sola instancia (Railway); se documenta el límite. */
 const solicitudes = new Map<string, number[]>();
 
+/**
+ * IP del cliente. En Railway manda X-Real-IP, que pone su proxy de entrada; el primer valor de X-Forwarded-For
+ * lo escribe quien llama y solo se usa fuera de Railway (local y pruebas funcionales).
+ */
 function ipDe(req: NextRequest): string {
+  const real = req.headers.get('x-real-ip')?.trim();
   const primera = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return primera || 'desconocida';
+  return real || primera || 'desconocida';
 }
 
 /** Ventana deslizante: como máximo `limite` solicitudes por IP en los últimos `ventanaMs`. */

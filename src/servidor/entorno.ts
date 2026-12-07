@@ -25,7 +25,16 @@ function leerApiUrl(): string {
   if (url.protocol !== 'https:' && !local) {
     throw new Error('API_URL debe usar https (http solo se permite en localhost)');
   }
-  return valor.replace(/\/+$/, '');
+  return sinBarrasFinales(valor);
+}
+
+/** Recorre desde el final: lineal, sin la expresión regular que retrocede con muchas barras. */
+function sinBarrasFinales(valor: string): string {
+  let fin = valor.length;
+  while (fin > 0 && valor.charAt(fin - 1) === '/') {
+    fin -= 1;
+  }
+  return valor.slice(0, fin);
 }
 
 function leerClaveCookie(): Uint8Array {

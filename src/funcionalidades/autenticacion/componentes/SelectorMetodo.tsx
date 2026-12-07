@@ -46,8 +46,9 @@ export function SelectorMetodo({ metodos, elegido, onElegir, children }: Selecto
 
   const idPestana = (metodo: MetodoSegundoFactor) => `${base}-${metodo}`;
 
-  function moverFoco(evento: KeyboardEvent<HTMLDivElement>) {
-    const actual = visibles.findIndex((metodo) => pestanas.current.get(metodo) === document.activeElement);
+  // Cada pestaña atiende sus flechas: el foco vive en ellas (tabindex itinerante), no en la lista.
+  function moverFoco(evento: KeyboardEvent<HTMLButtonElement>, desde: MetodoSegundoFactor) {
+    const actual = visibles.indexOf(desde);
     const destinos: Record<string, number> = {
       ArrowRight: (actual + 1) % visibles.length,
       ArrowLeft: (actual - 1 + visibles.length) % visibles.length,
@@ -55,7 +56,7 @@ export function SelectorMetodo({ metodos, elegido, onElegir, children }: Selecto
       End: visibles.length - 1,
     };
     const indice = destinos[evento.key];
-    if (indice === undefined || actual < 0) {
+    if (indice === undefined) {
       return;
     }
     evento.preventDefault();
@@ -67,7 +68,7 @@ export function SelectorMetodo({ metodos, elegido, onElegir, children }: Selecto
 
   return (
     <>
-      <div role="tablist" aria-label="Cómo quieres verificar" className={estilos.metodos} onKeyDown={moverFoco}>
+      <div role="tablist" aria-label="Cómo quieres verificar" className={estilos.metodos}>
         {visibles.map((metodo) => (
           <button
             key={metodo}
@@ -86,6 +87,7 @@ export function SelectorMetodo({ metodos, elegido, onElegir, children }: Selecto
             tabIndex={metodo === elegido ? 0 : -1}
             className={estilos.metodo}
             onClick={() => onElegir(metodo)}
+            onKeyDown={(evento) => moverFoco(evento, metodo)}
           >
             {ETIQUETAS_METODO[metodo]}
           </button>
