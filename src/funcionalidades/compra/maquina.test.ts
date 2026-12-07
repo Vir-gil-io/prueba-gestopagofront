@@ -96,8 +96,19 @@ describe('máquina de la compra', () => {
     expect(transicion(ENVIANDO, error(401, 'SESION_EXPIRADA'))).toBe(ENVIANDO);
   });
 
+  it('laPrimeraRevisionSinRegistroRevisaOtraVez', () => {
+    // El envío original pudo quedar detrás de la consulta (Render despertando): aún no se afirma que no hubo cargo.
+    const verificando: EstadoCompra = { tipo: 'verificando', causa: 'RECARGA' };
+
+    expect(transicion(verificando, { tipo: 'VERIFICADO', pago: null })).toEqual({
+      tipo: 'verificando',
+      causa: 'RECARGA',
+      segundaRevision: true,
+    });
+  });
+
   it('verificacionSinRegistroPermiteReintentarConLaMismaClave', () => {
-    const verificando: EstadoCompra = { tipo: 'verificando', causa: 'TIEMPO_AGOTADO' };
+    const verificando: EstadoCompra = { tipo: 'verificando', causa: 'TIEMPO_AGOTADO', segundaRevision: true };
 
     const sinRegistro = transicion(verificando, { tipo: 'VERIFICADO', pago: null });
 

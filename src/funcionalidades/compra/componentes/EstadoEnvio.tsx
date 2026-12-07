@@ -9,6 +9,8 @@ import estilos from './Compra.module.css';
 
 const ESPERA_LARGA_MS = 10_000;
 
+const TEXTO_SEGUNDA_REVISION = 'Aún no encontramos el pago. Lo revisamos de nuevo en unos segundos.';
+
 const TEXTO_VERIFICANDO: Record<CausaVerificacion, string> = {
   TIEMPO_AGOTADO: 'El proveedor tardó demasiado en responder. Estamos revisando si tu pago se registró.',
   SIN_CONEXION: 'Se interrumpió la conexión. Estamos revisando si tu pago se registró.',
@@ -52,7 +54,7 @@ export function EstadoEnvio({ estado, onReintentar }: { estado: EstadoCompra; on
       return (
         <div className={estilos.procesando} role="status">
           <span className={estilos.giro} aria-hidden="true" />
-          <p>{TEXTO_VERIFICANDO[estado.causa]}</p>
+          <p>{estado.segundaRevision ? TEXTO_SEGUNDA_REVISION : TEXTO_VERIFICANDO[estado.causa]}</p>
         </div>
       );
     case 'no_enviada':

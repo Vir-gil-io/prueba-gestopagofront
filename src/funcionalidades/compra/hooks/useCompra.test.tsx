@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { claveVigente, marcarEnCurso } from '@/compartido/idempotencia';
+import { navegarFuera, reiniciarSalida } from '@/compartido/navegacion';
 import { exito, fallo, simularBff } from '../../../../pruebas/bff';
 import { cuenta, pagina, TELCEL } from '../../../../pruebas/catalogo';
 import { crearEnvoltorio } from '../../../../pruebas/consultas';
@@ -55,6 +56,7 @@ const esperar = (ms: number) => new Promise((resolver) => setTimeout(resolver, m
 
 beforeEach(() => {
   sessionStorage.clear();
+  reiniciarSalida();
 });
 
 afterEach(() => {
@@ -118,6 +120,46 @@ describe('useCompra en la confirmación', () => {
     expect(bff.llamadasA('/api/pagos')).toHaveLength(0);
   });
 
+  it('unaCompraIgualMinutosDespuesNoRetomaLaAnterior', async () => {
+    // Salió a media compra con la navegación de la app (no hubo recarga) y volvió a comprar lo mismo más tarde.
+    const haceSeisMinutos = Date.now() - 6 * 60_000;
+    claveVigente('compra', firmaCompra(seleccion(), '1234564821'), undefined, haceSeisMinutos);
+    marcarEnCurso('compra', undefined, haceSeisMinutos);
+    const bff = simular({ '/api/pagos/consulta': () => exito(pagina([pago()])) });
+
+    await pintar();
+
+    await botonPagarListo();
+    expect(screen.queryByText(/Tenías un pago en proceso/)).not.toBeInTheDocument();
+    expect(bff.llamadasA('/api/pagos/consulta')).toHaveLength(0);
+    expect(enrutador.replace).not.toHaveBeenCalled();
+  });
+
+  it('siLaPrimeraRevisionNoEncuentraElPagoRevisaOtraVezAntesDeOfrecerReintentar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let consultas = 0;
+    const bff = simular({
+      '/api/pagos': () => fallo(504, 'BFF_TIEMPO_AGOTADO', 'El servidor tardó demasiado en responder.'),
+      '/api/pagos/consulta': () => {
+        consultas += 1;
+        return exito(pagina(consultas === 1 ? [] : [pago()]));
+      },
+    });
+    const { usuario } = await pintar({ avanzarTiempo: vi.advanceTimersByTime });
+    await usuario.click(await botonPagarListo());
+
+    expect(await screen.findByText('Aún no encontramos el pago. Lo revisamos de nuevo en unos segundos.')).toBeInTheDocument();
+    expect(screen.queryByText(/No se realizó el cargo/)).not.toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+
+    await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/compra/resultado'));
+    expect(bff.llamadasA('/api/pagos/consulta')).toHaveLength(2);
+    expect(bff.llamadasA('/api/pagos')).toHaveLength(1);
+    expect(leerResultado()?.estado).toBe('aplicada');
+  });
+
   it('trasUnTiempoAgotadoConsultaPorLaClaveYMuestraElResultado', async () => {
     const consulta = enEspera<void>();
     const bff = simular({
@@ -143,6 +185,7 @@ describe('useCompra en la confirmación', () => {
   });
 
   it('sinRegistroDelPagoReintentaConLaMismaClave', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     let intentos = 0;
     const bff = simular({
       '/api/pagos': () => {
@@ -150,10 +193,16 @@ describe('useCompra en la confirmación', () => {
         return intentos === 1 ? fallo(504, 'BFF_TIEMPO_AGOTADO', 'El servidor tardó demasiado en responder.') : exito(pago(), 201);
       },
     });
-    const { usuario } = await pintar();
+    const { usuario } = await pintar({ avanzarTiempo: vi.advanceTimersByTime });
     await usuario.click(await botonPagarListo());
+    // Dos consultas sin registro, separadas por la espera de la segunda revisión.
+    await screen.findByText('Aún no encontramos el pago. Lo revisamos de nuevo en unos segundos.');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
 
     expect(await screen.findByText('No se realizó el cargo. Puedes intentarlo de nuevo.')).toBeInTheDocument();
+    expect(bff.llamadasA('/api/pagos/consulta')).toHaveLength(2);
     await usuario.click(screen.getByRole('button', { name: 'Intentar de nuevo' }));
 
     await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/compra/resultado'));
@@ -282,6 +331,26 @@ describe('useCompra en la confirmación', () => {
     window.dispatchEvent(durante);
 
     expect(durante.defaultPrevented).toBe(true);
+    respuesta.liberar();
+  });
+
+  it('unaSalidaForzadaPorLaSesionNoPideConfirmacion', async () => {
+    // Un 401 al pagar (sesión vencida o reemplazada) lleva a /ingresar: el navegador no debe preguntar "¿Salir?".
+    const respuesta = enEspera<void>();
+    simular({
+      '/api/pagos': async () => {
+        await respuesta.promesa;
+        return exito(pago(), 201);
+      },
+    });
+    const { usuario } = await pintar();
+    await usuario.click(await botonPagarListo());
+
+    navegarFuera('#ingresar');
+    const salida = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(salida);
+
+    expect(salida.defaultPrevented).toBe(false);
     respuesta.liberar();
   });
 

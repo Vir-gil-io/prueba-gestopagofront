@@ -50,6 +50,19 @@ describe('idempotencia', () => {
     expect(despues).toEqual({ clave: antes.clave, enCurso: true });
   });
 
+  it('unaClaveEnCursoDeHaceMasDeCincoMinutosYaNoSeRetoma', () => {
+    // Pasado ese tiempo ya no es una recarga a media compra, sino otra compra con los mismos datos.
+    const almacen = new AlmacenMemoria();
+    const inicio = Date.parse('2026-12-06T12:00:00Z');
+    const anterior = claveVigente('compra', 'telcel-50', almacen, inicio);
+    marcarEnCurso('compra', almacen, inicio);
+
+    expect(claveVigente('compra', 'telcel-50', almacen, inicio + 4 * 60_000)).toEqual({ clave: anterior.clave, enCurso: true });
+    const nueva = claveVigente('compra', 'telcel-50', almacen, inicio + 5 * 60_000 + 1);
+    expect(nueva.enCurso).toBe(false);
+    expect(nueva.clave).not.toBe(anterior.clave);
+  });
+
   it('cadaEspacioTieneSuClave', () => {
     const almacen = new AlmacenMemoria();
 

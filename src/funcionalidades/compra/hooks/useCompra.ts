@@ -8,6 +8,7 @@ import { aCentavos } from '@/compartido/formato/montos';
 import { reintentarConsulta } from '@/compartido/http/clienteConsultas';
 import { ErrorApi, sesionTerminada } from '@/compartido/http/ErrorApi';
 import { claveVigente, descartarClave, marcarEnCurso } from '@/compartido/idempotencia';
+import { saliendoDeLaSesion } from '@/compartido/navegacion';
 import type { SeleccionCompra } from '../../catalogo/seleccion';
 import { CLAVE_CUENTAS } from '../../cuentas/hooks/useCuentaPrincipal';
 import { CLAVE_HISTORIAL } from '../../historial/hooks/useHistorial';
@@ -16,6 +17,9 @@ import { esFinal, transicion, type EstadoCompra } from '../maquina';
 import { guardarResultado } from '../resultado';
 
 export const ESPACIO_COMPRA = 'compra';
+
+/** Espera antes de la segunda consulta por la clave, cuando la primera no encontró el pago. */
+export const ESPERA_SEGUNDA_REVISION_MS = 10_000;
 
 /** Lo que identifica la operación: mismos datos, misma clave; cualquier cambio, otra clave. */
 export function firmaCompra(seleccion: SeleccionCompra, numeroCuenta: string): string {
@@ -112,16 +116,26 @@ export function useCompra(seleccion: SeleccionCompra, cuenta: Cuenta) {
           }
         });
     };
+    let temporizador: ReturnType<typeof setTimeout> | undefined;
+    const comenzar = () => {
+      if (estado.segundaRevision) {
+        temporizador = setTimeout(verificar, ESPERA_SEGUNDA_REVISION_MS);
+      } else {
+        verificar();
+      }
+    };
     if (!navigator.onLine) {
-      window.addEventListener('online', verificar, { once: true });
+      window.addEventListener('online', comenzar, { once: true });
       return () => {
         cancelado = true;
-        window.removeEventListener('online', verificar);
+        clearTimeout(temporizador);
+        window.removeEventListener('online', comenzar);
       };
     }
-    verificar();
+    comenzar();
     return () => {
       cancelado = true;
+      clearTimeout(temporizador);
     };
   }, [estado, cliente]);
 
@@ -153,7 +167,9 @@ export function useCompra(seleccion: SeleccionCompra, cuenta: Cuenta) {
       return undefined;
     }
     const avisar = (evento: BeforeUnloadEvent) => {
-      evento.preventDefault();
+      if (!saliendoDeLaSesion()) {
+        evento.preventDefault();
+      }
     };
     window.addEventListener('beforeunload', avisar);
     return () => window.removeEventListener('beforeunload', avisar);

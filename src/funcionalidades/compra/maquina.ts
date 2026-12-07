@@ -10,7 +10,7 @@ export type CausaVerificacion = 'TIEMPO_AGOTADO' | 'SIN_CONEXION' | 'ERROR_SERVI
 export type EstadoCompra =
   | { tipo: 'lista' }
   | { tipo: 'enviando'; desde: number }
-  | { tipo: 'verificando'; causa: CausaVerificacion }
+  | { tipo: 'verificando'; causa: CausaVerificacion; segundaRevision?: boolean }
   | { tipo: 'aplicada'; pago: Pago }
   | { tipo: 'rechazada'; mensaje: string; pago: Pago | null }
   | { tipo: 'pendiente'; pago: Pago }
@@ -73,7 +73,14 @@ export function transicion(estado: EstadoCompra, evento: EventoCompra): EstadoCo
       if (estado.tipo !== 'verificando') {
         return estado;
       }
-      return evento.pago ? estadoDePago(evento.pago) : { tipo: 'no_enviada', mensaje: MENSAJE_SIN_CARGO, reintentable: true };
+      if (evento.pago) {
+        return estadoDePago(evento.pago);
+      }
+      // La primera consulta pudo llegar antes que el envío (los dos esperando a que Spring despierte): se revisa una
+      // vez más antes de afirmar que no hubo cargo.
+      return estado.segundaRevision
+        ? { tipo: 'no_enviada', mensaje: MENSAJE_SIN_CARGO, reintentable: true }
+        : { tipo: 'verificando', causa: estado.causa, segundaRevision: true };
     case 'VERIFICACION_FALLIDA':
       return estado.tipo === 'verificando' ? { tipo: 'sin_confirmar' } : estado;
     case 'REINTENTAR':
