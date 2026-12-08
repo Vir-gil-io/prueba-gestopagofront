@@ -1,0 +1,67 @@
+.indicador {
+  display: grid;
+  gap: var(--espacio-2);
+  container-type: inline-size;
+}
+
+.cuenta {
+  color: var(--atenuado);
+  font-weight: 700;
+}
+
+.pasos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pasos li {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+/* Cada tramo es una franja de la hoja: tinta si ya se llenó, guilloché si está pendiente. */
+.tramo {
+  height: 6px;
+  border-radius: 1px;
+  background: var(--guilloche-2);
+}
+
+.hecho .tramo {
+  background: var(--tinta);
+}
+
+.actual .tramo {
+  background: repeating-linear-gradient(90deg, var(--tinta) 0 6px, var(--guilloche-1) 6px 8px);
+}
+
+/* En pantallas angostas solo se ve la cuenta; el título del paso está en el encabezado. */
+.nombre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (min-width: 30rem) {
+  .nombre {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    color: var(--atenuado);
+    font-size: 0.875rem;
+  }
+
+  .actual .nombre {
+    color: var(--tinta);
+    font-weight: 700;
+  }
+}

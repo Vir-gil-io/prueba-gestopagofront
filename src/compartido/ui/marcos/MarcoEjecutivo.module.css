@@ -1,0 +1,165 @@
+/* Panel del ejecutivo: franja compacta y navegación lateral; el ancho se queda para las tablas. */
+.marco {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-3);
+  padding: var(--espacio-3);
+  border-bottom: 1px dashed var(--guilloche-1);
+  background-color: var(--papel);
+  background-image: var(--guilloche);
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--control-min);
+  color: var(--tinta);
+  font-size: var(--texto-l);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.emblema {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* El rol se lee como un sello pequeño junto a la marca. */
+.rol {
+  padding: 0.125rem var(--espacio-2);
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.nombre {
+  display: none;
+  font-weight: 700;
+}
+
+.salir {
+  padding-inline: var(--espacio-4);
+}
+
+.falla {
+  flex-basis: 100%;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-left: 4px solid var(--sello);
+  background: var(--superficie);
+  color: var(--sello);
+  font-weight: 700;
+}
+
+.cuerpo {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+}
+
+/* Teléfono y tableta: la navegación es una barra que se desplaza de lado si no cabe. */
+.lateral {
+  overflow-x: auto;
+  border-bottom: var(--borde-fino);
+  background: var(--superficie);
+}
+
+.lateral ul {
+  display: flex;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: var(--espacio-2) var(--espacio-3);
+  list-style: none;
+}
+
+.lateral a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-min);
+  padding: 0 var(--espacio-3);
+  border-bottom: 3px solid transparent;
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lateral a:hover {
+  background: var(--papel);
+}
+
+.lateral a[aria-current='page'] {
+  border-bottom-color: var(--tinta);
+}
+
+.contenido {
+  min-width: 0;
+  padding: var(--espacio-5) var(--espacio-3) var(--espacio-7);
+}
+
+.contenido:focus {
+  outline: none;
+}
+
+@media (min-width: 40rem) {
+  .nombre {
+    display: inline;
+  }
+}
+
+/* Escritorio: navegación lateral fija a la izquierda, como el índice de un expediente. */
+@media (min-width: 48rem) {
+  .encabezado {
+    padding-inline: var(--espacio-6);
+  }
+
+  .cuerpo {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .lateral {
+    overflow: visible;
+    border-right: 1px dashed var(--guilloche-1);
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--papel) 50%, var(--superficie));
+  }
+
+  .lateral ul {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    padding: var(--espacio-5) 0;
+  }
+
+  .lateral a {
+    padding: 0 var(--espacio-5);
+    border-bottom: 0;
+    border-left: 4px solid transparent;
+  }
+
+  .lateral a[aria-current='page'] {
+    border-left-color: var(--tinta);
+    background: var(--superficie);
+  }
+
+  .contenido {
+    padding: var(--espacio-6);
+  }
+}

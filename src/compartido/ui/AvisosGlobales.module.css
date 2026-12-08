@@ -1,0 +1,100 @@
+/* Avisos que flotan sobre cualquier pantalla: falta de red y servidor despertando. */
+.pila {
+  position: fixed;
+  inset: var(--espacio-3) var(--espacio-3) auto;
+  z-index: 50;
+  display: grid;
+  justify-items: center;
+  gap: var(--espacio-2);
+  pointer-events: none;
+}
+
+.region:empty {
+  display: none;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  max-width: 32rem;
+  padding: var(--espacio-2) var(--espacio-4);
+  border-radius: var(--radio-control);
+  background: var(--tinta);
+  color: var(--papel);
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--tinta) 70%, transparent);
+  pointer-events: auto;
+  animation: aparecer 180ms ease-out;
+}
+
+.icono {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.giro {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid color-mix(in srgb, var(--papel) 35%, transparent);
+  border-top-color: var(--papel);
+  border-radius: 50%;
+  animation: girar 900ms linear infinite;
+}
+
+/* Aviso de inactividad: barra inferior con la acción a la mano del pulgar. */
+.barra {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  border-top: 4px solid var(--pendiente);
+  background: var(--superficie);
+  box-shadow: 0 -8px 24px -16px color-mix(in srgb, var(--tinta) 60%, transparent);
+  animation: subir 220ms ease-out;
+}
+
+.barraContenido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  max-width: var(--ancho-marco);
+  margin: 0 auto;
+  padding: var(--espacio-3) var(--espacio-4);
+}
+
+.mensaje {
+  font-size: var(--texto-m);
+}
+
+.tiempo {
+  font-family: var(--fuente-datos);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.falla {
+  flex-basis: 100%;
+  color: var(--sello);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

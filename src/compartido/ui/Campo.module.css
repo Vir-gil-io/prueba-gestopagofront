@@ -1,0 +1,46 @@
+.campo {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.etiqueta {
+  font-weight: 700;
+}
+
+.ayuda {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+.campo :is(input, select, textarea) {
+  width: 100%;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1.5px solid var(--atenuado);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+}
+
+.campo :is(input, select, textarea):hover {
+  border-color: var(--tinta);
+}
+
+.conError :is(input, select, textarea) {
+  border-color: var(--sello);
+  border-width: 2px;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-1);
+  color: var(--sello);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.icono {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin-top: 0.2em;
+}

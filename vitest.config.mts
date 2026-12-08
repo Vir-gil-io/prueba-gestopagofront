@@ -11,6 +11,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias },
   test: {
+    // En pruebas, las clases de CSS Modules conservan su nombre (p. ej. "datos") para poder afirmarlas.
+    css: { include: [/\.module\.css$/], modules: { classNameStrategy: 'non-scoped' } },
     projects: [
       {
         extends: true,

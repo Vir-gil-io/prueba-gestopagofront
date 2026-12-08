@@ -90,6 +90,11 @@ h3 {
   }
 }
 
+/* Una clase con display no debe ganarle al atributo hidden. */
+[hidden] {
+  display: none !important;
+}
+
 img,
 svg {
   display: block;

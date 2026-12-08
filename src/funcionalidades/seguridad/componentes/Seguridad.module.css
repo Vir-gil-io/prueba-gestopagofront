@@ -1,0 +1,231 @@
+/* Seguridad: una hoja con tres apartados separados por una línea fina, como las secciones de un contrato. */
+.hoja {
+  display: grid;
+  gap: var(--espacio-4);
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+  border: var(--borde-fino);
+  border-top: 3px solid var(--tinta);
+  border-radius: var(--radio-hoja);
+  background: var(--superficie);
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+.titulo {
+  font-size: var(--texto-xl);
+}
+
+.bajada,
+.descripcion {
+  max-width: var(--ancho-lectura);
+  color: var(--atenuado);
+}
+
+.seccion {
+  display: grid;
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-5);
+  border-top: var(--borde-fino);
+}
+
+.tituloSeccion {
+  font-size: var(--texto-l);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+/* Sesión actual: pares etiqueta-dato en dos columnas cuando hay ancho. */
+.datosSesion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--espacio-3) var(--espacio-5);
+  margin: 0;
+  padding: var(--espacio-4);
+  border-left: 4px solid var(--tinta);
+  background: color-mix(in srgb, var(--papel) 40%, var(--superficie));
+}
+
+.datosSesion dt {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+.datosSesion dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.formulario,
+.formularioCodigo {
+  display: grid;
+  gap: var(--espacio-4);
+  max-width: 28rem;
+}
+
+/* Estado de la app autenticadora: una insignia y una frase que dice cómo se entra hoy. */
+.estadoTotp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--atenuado);
+  border-radius: 999px;
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.insignia.activa {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--superficie);
+}
+
+/* Activación: tres pasos numerados, porque el orden importa (escanear, luego confirmar). */
+.pasos {
+  display: grid;
+  gap: var(--espacio-5);
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.pasos:focus {
+  outline: none;
+}
+
+/* El <li> sigue como list-item: con display grid el navegador quita el número del paso. */
+.paso {
+  padding-left: var(--espacio-2);
+}
+
+.paso > * + * {
+  margin-top: var(--espacio-2);
+}
+
+.paso::marker {
+  color: var(--tinta);
+  font-size: var(--texto-m);
+  font-weight: 700;
+}
+
+.tituloPaso {
+  font-weight: 700;
+}
+
+.qr {
+  display: block;
+  width: 200px;
+  height: 200px;
+  padding: var(--espacio-2);
+  border: var(--borde-fino);
+  border-radius: var(--radio-control);
+  background: #fff;
+}
+
+.secreto {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px dashed var(--guilloche-1);
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+  font-family: var(--fuente-datos);
+  font-size: var(--texto-m);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.confirmacionCopia {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+/* Códigos de recuperación: un talón perforado con los diez códigos en la fuente de datos. */
+.codigos {
+  display: grid;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  border: 2px dashed var(--guilloche-1);
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--papel) 50%, var(--superficie));
+}
+
+.tituloCodigos {
+  font-size: var(--texto-m);
+}
+
+.tituloCodigos:focus {
+  outline: none;
+}
+
+.listaCodigos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-2) var(--espacio-7);
+  margin: 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  border: var(--borde-fino);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  list-style: none;
+  font-family: var(--fuente-datos);
+  font-size: var(--texto-m);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: var(--control-min);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--tinta);
+}
+
+/* En teléfonos los botones ocupan el ancho: más fáciles de alcanzar con el pulgar. */
+@media (max-width: 30rem) {
+  .acciones > button {
+    flex: 1 1 100%;
+  }
+
+  .qr {
+    width: 176px;
+    height: 176px;
+  }
+}
+
+/* Diez códigos: dos columnas parejas de cinco cuando caben; en teléfonos, una. */
+@media (min-width: 30rem) {
+  .listaCodigos {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
+@media (min-width: 48rem) {
+  .hoja {
+    padding: var(--espacio-6);
+  }
+}

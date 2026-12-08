@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from 'next/font/google';
+import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
+import { Proveedores } from '@/compartido/http/Proveedores';
 import './globals.css';
 
 const fuenteTexto = Atkinson_Hyperlegible_Next({
@@ -32,14 +34,17 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  // Leer los encabezados vuelve dinámica cada página: así Next pone el nonce de la CSP (proxy.ts) en sus
+  // scripts. Una página estática se generaría sin nonce y la CSP la bloquearía.
+  await headers();
   return (
     <html lang="es-MX" className={`${fuenteTexto.variable} ${fuenteDatos.variable}`}>
       <body>
         <a className="saltar" href="#contenido">
           Saltar al contenido
         </a>
-        {children}
+        <Proveedores>{children}</Proveedores>
       </body>
     </html>
   );

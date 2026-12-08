@@ -1,0 +1,244 @@
+.encabezado {
+  display: grid;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-5);
+}
+
+.titulo {
+  font-size: var(--texto-xl);
+}
+
+.lead {
+  color: var(--atenuado);
+}
+
+.avisos {
+  margin-bottom: var(--espacio-4);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--espacio-5);
+  margin-top: var(--espacio-5);
+}
+
+.paso {
+  display: grid;
+  gap: var(--espacio-4);
+  container-type: inline-size;
+}
+
+.cabeceraPaso {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.tituloPaso {
+  font-size: var(--texto-l);
+}
+
+/* El título recibe el foco al cambiar de paso para que el lector de pantalla lo anuncie. */
+.tituloPaso:focus {
+  outline: none;
+}
+
+.descripcion {
+  color: var(--atenuado);
+}
+
+/* Dos campos por renglón cuando la hoja tiene espacio. */
+.par {
+  display: grid;
+  gap: var(--espacio-4);
+  align-items: start;
+}
+
+@container (min-width: 32rem) {
+  .par {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* CURP y RFC: tipografía de datos para distinguir 0 y O, 1 e I. */
+.documento input[type] {
+  font-family: var(--fuente-datos);
+  letter-spacing: 0.06em;
+}
+
+.pistas {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-1);
+}
+
+.lineas {
+  display: grid;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.linea {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-1);
+}
+
+.linea svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin-top: 0.2em;
+}
+
+.ok svg {
+  color: var(--tinta);
+}
+
+.alerta svg {
+  color: var(--pendiente);
+}
+
+.contador {
+  flex: none;
+  margin-left: auto;
+  color: var(--atenuado);
+  font-family: var(--fuente-datos);
+  font-size: 0.875rem;
+}
+
+/* Grupo de opciones (sexo): pastillas con el radio nativo dentro. */
+.grupo {
+  display: grid;
+  gap: var(--espacio-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.leyenda {
+  padding: 0;
+  font-weight: 700;
+}
+
+.ayuda {
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+
+.opcion {
+  position: relative;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-min);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1.5px solid var(--atenuado);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* El radio nativo cubre toda la pastilla, invisible: el clic y el teclado funcionan sin trucos. */
+.opcion input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcion:hover {
+  border-color: var(--tinta);
+}
+
+.opcion:has(input:checked) {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.opcion:has(input:focus-visible) {
+  outline: 3px solid var(--guilloche-1);
+  outline-offset: 2px;
+}
+
+.grupoConError .opcion {
+  border-color: var(--sello);
+}
+
+/* Resultado de la búsqueda del código postal, debajo del campo. */
+.estadoCp {
+  margin-top: calc(-1 * var(--espacio-2));
+  color: var(--atenuado);
+  font-size: 0.9375rem;
+}
+
+.estadoCp:empty {
+  display: none;
+}
+
+.estadoCpAviso {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-left: 4px solid var(--pendiente);
+  background: color-mix(in srgb, var(--pendiente) 8%, var(--superficie));
+  color: var(--tinta);
+}
+
+.reintentar {
+  margin-left: var(--espacio-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.nota {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: 4px solid var(--guilloche-1);
+  background: color-mix(in srgb, var(--papel) 60%, var(--superficie));
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: var(--espacio-3);
+  justify-content: flex-end;
+  padding-top: var(--espacio-4);
+  border-top: var(--borde-fino);
+}
+
+.anterior {
+  margin-right: auto;
+}
+
+.pie {
+  margin-top: var(--espacio-5);
+  padding-top: var(--espacio-4);
+  border-top: var(--borde-fino);
+  color: var(--atenuado);
+}
+
+.pie a {
+  color: var(--tinta);
+  font-weight: 700;
+}

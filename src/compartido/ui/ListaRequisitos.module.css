@@ -1,0 +1,37 @@
+.lista {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: 3px solid var(--guilloche-1);
+  background: color-mix(in srgb, var(--superficie) 70%, var(--papel));
+}
+
+.titulo {
+  margin-bottom: var(--espacio-1);
+  font-weight: 700;
+}
+
+.lista ul {
+  display: grid;
+  gap: var(--espacio-1);
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.marca {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.cumplido {
+  color: var(--tinta);
+}
+
+.pendiente {
+  color: var(--atenuado);
+}
