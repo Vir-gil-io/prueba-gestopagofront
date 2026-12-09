@@ -5,7 +5,8 @@ import { esperarCodigo } from './buzon';
 
 /**
  * Ingresa por la interfaz con el código por correo que el backend dejó en el buzón. Con `reemplazar`, espera el
- * diálogo de sesión activa y cierra la otra sesión.
+ * diálogo de sesión activa y cierra la otra sesión; con `'si-hay-otra'`, la cierra solo si el diálogo aparece (el
+ * ejecutivo es uno solo y otra prueba pudo dejar su sesión abierta).
  *
  * La espera entre envíos es por usuario: si otro ingreso del mismo usuario pidió un código hace menos de 60 s,
  * la pantalla lo explica y envía el código sola al terminar la espera. Devuelve si eso pasó.
@@ -14,7 +15,7 @@ export async function ingresar(
   page: Page,
   correo: string,
   password: string,
-  { reemplazar = false }: { reemplazar?: boolean } = {},
+  { reemplazar = false }: { reemplazar?: boolean | 'si-hay-otra' } = {},
 ): Promise<{ esperoPrimerEnvio: boolean }> {
   await page.goto('/ingresar');
   await page.getByLabel('Correo', { exact: true }).fill(correo);
@@ -28,10 +29,17 @@ export async function ingresar(
   const codigo = await esperarCodigo(correo, desde, esperoPrimerEnvio ? 75_000 : 15_000);
   await page.getByLabel('Código de 6 dígitos').fill(codigo);
   await page.getByRole('button', { name: 'Verificar' }).click();
-  if (reemplazar) {
+  if (reemplazar === true) {
     const dialogo = page.getByRole('dialog');
     await expect(dialogo).toBeVisible();
     await dialogo.getByRole('button', { name: 'Cerrar la otra sesión y entrar' }).click();
+  } else if (reemplazar === 'si-hay-otra') {
+    const dialogo = page.getByRole('dialog', { name: 'Ya tienes una sesión abierta' });
+    const fueraDeIngreso = () => !new URL(page.url()).pathname.startsWith('/ingresar');
+    await expect.poll(async () => fueraDeIngreso() || (await dialogo.isVisible()), { timeout: 15_000 }).toBe(true);
+    if (!fueraDeIngreso() && (await dialogo.isVisible())) {
+      await dialogo.getByRole('button', { name: 'Cerrar la otra sesión y entrar' }).click();
+    }
   }
   await page.waitForURL((url) => !url.pathname.startsWith('/ingresar'));
   return { esperoPrimerEnvio };

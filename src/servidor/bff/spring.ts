@@ -17,6 +17,8 @@ export interface OpcionesSpring<T> {
   esquema: z.ZodType<T>;
   tiempoMs?: number;
   idPeticion: string;
+  /** POST salvo que la ruta diga otra cosa (la baja de un cliente es PATCH en Spring). */
+  metodo?: 'POST' | 'PATCH';
 }
 
 const ERRORES_BFF = {
@@ -79,7 +81,10 @@ function interpretar<T>(status: number, json: unknown, esquema: z.ZodType<T>, re
     : { ok: false, status, error: error.data, reintentarEnSegundos };
 }
 
-/** POST a Spring de servidor a servidor. Valida la respuesta con zod y registra un evento sin datos sensibles. */
+/**
+ * Llamada a Spring de servidor a servidor (POST por omisión). Valida la respuesta con zod y registra un evento sin
+ * datos sensibles.
+ */
 export async function llamarSpring<T>(ruta: string, op: OpcionesSpring<T>): Promise<ResultadoSpring<T>> {
   const { apiUrl } = leerEntorno();
   const inicio = performance.now();
@@ -94,7 +99,7 @@ export async function llamarSpring<T>(ruta: string, op: OpcionesSpring<T>): Prom
   let resultado: ResultadoSpring<T>;
   try {
     const respuesta = await fetch(`${apiUrl}${ruta}`, {
-      method: 'POST',
+      method: op.metodo ?? 'POST',
       headers: encabezados,
       body: op.cuerpo === undefined ? undefined : JSON.stringify(op.cuerpo),
       signal: AbortSignal.timeout(op.tiempoMs ?? TIEMPO_SPRING_MS),

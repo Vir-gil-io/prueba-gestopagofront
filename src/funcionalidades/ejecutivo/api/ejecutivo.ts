@@ -66,6 +66,14 @@ export function abonar(solicitud: SolicitudAbono) {
   return pedir<Movimiento>('/api/cuentas/abonos', solicitud);
 }
 
+/**
+ * Baja lógica: Spring inactiva al usuario y sus cuentas activas y cierra su sesión. Los datos, las cuentas y los
+ * movimientos se conservan. Devuelve el cliente ya dado de baja.
+ */
+export function darDeBajaCliente(id: number) {
+  return pedir<Cliente>('/api/clientes/baja', { id });
+}
+
 /** Quita la app autenticadora y los códigos de recuperación del cliente y cierra su sesión. */
 export function reiniciarSegundoFactor(clienteId: number) {
   return pedir<Record<string, never>>('/api/usuarios/segundo-factor/reinicio', { clienteId });
