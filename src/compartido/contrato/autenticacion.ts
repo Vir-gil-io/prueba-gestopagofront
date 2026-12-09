@@ -42,12 +42,19 @@ export const esquemaUsuario = z.object({
 });
 export type Usuario = z.infer<typeof esquemaUsuario>;
 
+/** Llave del dispositivo recordado: el BFF la guarda en una cookie y nunca llega al navegador. */
+export const esquemaDispositivoRecordado = z.object({
+  llave: z.string().min(1),
+  venceEn: z.number(),
+});
+
 export const esquemaLoginRespuesta = z.object({
   token: z.string(),
   tipo: z.string(),
   expiraEn: z.number(),
   usuario: esquemaUsuario,
   sesion: esquemaSesion,
+  dispositivo: esquemaDispositivoRecordado.nullish(),
 });
 export type LoginRespuesta = z.infer<typeof esquemaLoginRespuesta>;
 
@@ -66,4 +73,11 @@ export interface RespuestaAcceso {
   rol: Rol;
   nombre: string;
   destino: '/catalogo' | '/ejecutivo/clientes';
+}
+
+/** /api/auth/login pide el segundo factor o, si este dispositivo está recordado, entra directo. */
+export type RespuestaLogin = RespuestaInicio | RespuestaAcceso;
+
+export function esAcceso(respuesta: RespuestaLogin): respuesta is RespuestaAcceso {
+  return 'destino' in respuesta;
 }

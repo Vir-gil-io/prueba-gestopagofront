@@ -8,6 +8,7 @@ import {
   type LoginRespuesta,
   type RespuestaAcceso,
   type RespuestaInicio,
+  type RespuestaLogin,
 } from '@/compartido/contrato/autenticacion';
 import { esquemaCliente } from '@/compartido/contrato/clientes';
 import { esquemaPagina, esquemaSesion } from '@/compartido/contrato/comun';
@@ -15,11 +16,14 @@ import { enTitulo } from '@/compartido/formato/texto';
 import { destinoPorRol, responderError } from '@/servidor/seguridad/respuestas';
 import {
   abrirDesafio,
+  abrirDispositivo,
   abrirSesion,
   COOKIE_DESAFIO,
+  COOKIE_DISPOSITIVO,
   COOKIE_SESION,
   opcionesCookie,
   sellarDesafio,
+  sellarDispositivo,
   sellarSesion,
   type DatosDesafio,
 } from '@/servidor/sesion/cookies';
@@ -28,7 +32,7 @@ import { leerCuerpo, nuevoIdPeticion, responderDatos, responderFallo, revisarPet
 import { aplicarCookie, conSesion, sesionDesdeLogin } from './sesionVigente';
 import { llamarSpring } from './spring';
 
-export type { RespuestaAcceso, RespuestaInicio };
+export type { RespuestaAcceso, RespuestaInicio, RespuestaLogin };
 
 const DESAFIO_VENCIDO = {
   tipo: 'DESAFIO_INVALIDO',
@@ -39,13 +43,22 @@ const DESAFIO_VENCIDO = {
 /** Errores de Spring que dejan inservible el desafío. */
 const DESAFIO_TERMINADO = new Set(['DESAFIO_INVALIDO', 'DESAFIO_BLOQUEADO']);
 
-function borrarDesafio(res: NextResponse): NextResponse {
-  res.cookies.set(COOKIE_DESAFIO, '', { ...opcionesCookie(0), maxAge: 0 });
+function borrarCookie(res: NextResponse, nombre: string): NextResponse {
+  res.cookies.set(nombre, '', { ...opcionesCookie(0), maxAge: 0 });
   return res;
+}
+
+function borrarDesafio(res: NextResponse): NextResponse {
+  return borrarCookie(res, COOKIE_DESAFIO);
 }
 
 function texto(valor: unknown): string | undefined {
   return typeof valor === 'string' ? valor : undefined;
+}
+
+/** Igual que Spring (NormalizadorTexto.correo): sin espacios sobrantes y en minúsculas. */
+function normalizarCorreo(valor: string | undefined): string | undefined {
+  return valor?.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 /** "Juan Perez" para un cliente; la parte local del correo para un ejecutivo o si la consulta falla. */
@@ -77,6 +90,13 @@ async function abrirSesionNueva(login: LoginRespuesta, desafio: DatosDesafio, id
   });
   const cuerpo: RespuestaAcceso = { rol: sesion.rol, nombre, destino: destinoPorRol(sesion.rol) };
   const res = aplicarCookie(responderDatos(cuerpo), { valor: await sellarSesion(sesion), expira: sesion.expiraMaximo });
+  if (login.dispositivo) {
+    // El cliente pidió recordar este navegador: la llave queda cifrada en una cookie que vence con ella.
+    const vence = Date.now() + login.dispositivo.venceEn * 1000;
+    const correo = normalizarCorreo(login.usuario.correo) ?? login.usuario.correo;
+    const valor = await sellarDispositivo({ llave: login.dispositivo.llave, correo, vence });
+    res.cookies.set(COOKIE_DISPOSITIVO, valor, opcionesCookie(vence));
+  }
   return borrarDesafio(res);
 }
 
@@ -114,6 +134,7 @@ export async function iniciar(req: NextRequest): Promise<NextResponse> {
   if (cuerpo instanceof NextResponse) {
     return cuerpo;
   }
+  const idPeticion = nuevoIdPeticion();
   const resultado = await llamarSpring('/auth/login', {
     cuerpo: {
       correo: texto(cuerpo.correo),
@@ -122,18 +143,42 @@ export async function iniciar(req: NextRequest): Promise<NextResponse> {
       dispositivo: describirDispositivo(req.headers.get('user-agent')),
     },
     esquema: esquemaDesafio,
-    idPeticion: nuevoIdPeticion(),
+    idPeticion,
   });
   if (!resultado.ok) {
     return responderFallo(resultado);
   }
   const { desafio, metodos, expiraEn, correoEnmascarado } = resultado.datos;
   const expira = Date.now() + expiraEn * 1000;
+  const datosDesafio: DatosDesafio = { desafio, expira, metodos, correoEnmascarado };
   // El id del desafío nunca llega al navegador: queda cifrado en la cookie.
-  const cuerpoRespuesta: RespuestaInicio = { metodos, expiraEn, correoEnmascarado };
-  const res = responderDatos(cuerpoRespuesta);
-  res.cookies.set(COOKIE_DESAFIO, await sellarDesafio({ desafio, expira, metodos, correoEnmascarado }), opcionesCookie(expira));
-  return res;
+  const conDesafioEnCookie = async (res: NextResponse): Promise<NextResponse> => {
+    res.cookies.set(COOKIE_DESAFIO, await sellarDesafio(datosDesafio), opcionesCookie(expira));
+    return res;
+  };
+
+  // Si este navegador ya verificó hoy el segundo factor de este correo, se prueba su llave antes de pedir un código.
+  const recordado = await abrirDispositivo(req.cookies.get(COOKIE_DISPOSITIVO)?.value);
+  let olvidarDispositivo = false;
+  if (recordado && recordado.correo === normalizarCorreo(texto(cuerpo.correo))) {
+    const conLlave = await llamarSpring('/auth/segundo-factor', {
+      cuerpo: { desafio, metodo: 'DISPOSITIVO', codigo: recordado.llave },
+      esquema: esquemaLoginRespuesta,
+      idPeticion,
+    });
+    if (conLlave.ok) {
+      return abrirSesionNueva(conLlave.datos, datosDesafio, idPeticion);
+    }
+    if (conLlave.error.tipo === 'SESION_ACTIVA') {
+      // El desafío quedó verificado: el diálogo de la otra sesión lo usa para reemplazarla.
+      return conDesafioEnCookie(responderFallo(conLlave));
+    }
+    // Solo una llave que Spring ya no reconoce se borra; si Spring tardó o falló, sirve en el siguiente ingreso.
+    olvidarDispositivo = conLlave.error.tipo === 'DISPOSITIVO_NO_RECORDADO';
+  }
+  const cuerpoRespuesta: RespuestaLogin = { metodos, expiraEn, correoEnmascarado };
+  const res = await conDesafioEnCookie(responderDatos(cuerpoRespuesta));
+  return olvidarDispositivo ? borrarCookie(res, COOKIE_DISPOSITIVO) : res;
 }
 
 export function enviarCodigo(req: NextRequest): Promise<NextResponse> {
@@ -150,7 +195,12 @@ export function enviarCodigo(req: NextRequest): Promise<NextResponse> {
 export function verificar(req: NextRequest): Promise<NextResponse> {
   return conDesafio(req, async (desafio, cuerpo, idPeticion) => {
     const resultado = await llamarSpring('/auth/segundo-factor', {
-      cuerpo: { desafio: desafio.desafio, metodo: texto(cuerpo.metodo), codigo: texto(cuerpo.codigo) },
+      cuerpo: {
+        desafio: desafio.desafio,
+        metodo: texto(cuerpo.metodo),
+        codigo: texto(cuerpo.codigo),
+        recordarDispositivo: cuerpo.recordarDispositivo === true,
+      },
       esquema: esquemaLoginRespuesta,
       idPeticion,
     });

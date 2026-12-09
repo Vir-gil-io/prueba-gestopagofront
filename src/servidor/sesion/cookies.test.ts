@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   abrirDesafio,
+  abrirDispositivo,
   abrirSesion,
   COOKIE_DESAFIO,
+  COOKIE_DISPOSITIVO,
   COOKIE_SESION,
   opcionesCookie,
   sellarDesafio,
+  sellarDispositivo,
   sellarSesion,
   type DatosDesafio,
+  type DatosDispositivo,
   type DatosSesion,
 } from './cookies';
 
@@ -30,6 +34,12 @@ const desafio: DatosDesafio = {
   correoEnmascarado: 'j***@example.test',
 };
 
+const dispositivo: DatosDispositivo = {
+  llave: 'llave-del-dispositivo-43-caracteres-aaaaaaa',
+  correo: 'juan.perez@example.test',
+  vence: AHORA + 12 * 3_600_000,
+};
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(AHORA);
@@ -46,6 +56,25 @@ describe('cookies cifradas', () => {
   it('usanElPrefijoHost', () => {
     expect(COOKIE_SESION).toBe('__Host-ventanilla_sesion');
     expect(COOKIE_DESAFIO).toBe('__Host-ventanilla_desafio');
+    expect(COOKIE_DISPOSITIVO).toBe('__Host-ventanilla_dispositivo');
+  });
+
+  it('laCookieDelDispositivoNoMuestraLaLlaveYVenceConElla', async () => {
+    const valor = await sellarDispositivo(dispositivo);
+
+    expect(valor).not.toContain(dispositivo.llave);
+    expect(valor).not.toContain(dispositivo.correo);
+    expect(await abrirDispositivo(valor)).toEqual(dispositivo);
+    vi.setSystemTime(dispositivo.vence + 1_000);
+    expect(await abrirDispositivo(valor)).toBeNull();
+  });
+
+  it('unaCookieDeDispositivoNoSirveComoSesionNiComoDesafio', async () => {
+    const valor = await sellarDispositivo(dispositivo);
+
+    expect(await abrirSesion(valor)).toBeNull();
+    expect(await abrirDesafio(valor)).toBeNull();
+    expect(await abrirDispositivo(await sellarSesion(sesion))).toBeNull();
   });
 
   it('sellarYAbrirDevuelveLosMismosDatos', async () => {

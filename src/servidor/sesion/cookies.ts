@@ -23,12 +23,23 @@ export interface DatosDesafio {
   correoEnmascarado: string;
 }
 
+/**
+ * Dispositivo donde el cliente verificó hoy su segundo factor y pidió no volver a escribir un código. La llave
+ * vence a la medianoche (la fija Spring); el correo evita probarla cuando entra otra persona.
+ */
+export interface DatosDispositivo {
+  llave: string;
+  correo: string;
+  vence: number;
+}
+
 export const COOKIE_SESION = '__Host-ventanilla_sesion';
 export const COOKIE_DESAFIO = '__Host-ventanilla_desafio';
+export const COOKIE_DISPOSITIVO = '__Host-ventanilla_dispositivo';
 
 const ALGORITMOS = { keyManagementAlgorithms: ['dir'], contentEncryptionAlgorithms: ['A256GCM'] };
 
-type TipoCookie = 'sesion' | 'desafio';
+type TipoCookie = 'sesion' | 'desafio' | 'dispositivo';
 
 // z.object descarta las llaves que no declara (tipo, iat, exp).
 const esquemaSesion = z.object({
@@ -46,6 +57,12 @@ const esquemaDesafio = z.object({
   expira: z.number().int(),
   metodos: z.array(esquemaMetodo),
   correoEnmascarado: z.string(),
+});
+
+const esquemaDispositivo = z.object({
+  llave: z.string().min(1),
+  correo: z.string().min(1),
+  vence: z.number().int(),
 });
 
 async function sellar(tipo: TipoCookie, datos: object, expira: number): Promise<string> {
@@ -88,12 +105,20 @@ export function sellarDesafio(d: DatosDesafio): Promise<string> {
   return sellar('desafio', d, d.expira);
 }
 
+export function sellarDispositivo(d: DatosDispositivo): Promise<string> {
+  return sellar('dispositivo', d, d.vence);
+}
+
 export function abrirSesion(valor: string | undefined): Promise<DatosSesion | null> {
   return abrir(valor, 'sesion', esquemaSesion);
 }
 
 export function abrirDesafio(valor: string | undefined): Promise<DatosDesafio | null> {
   return abrir(valor, 'desafio', esquemaDesafio);
+}
+
+export function abrirDispositivo(valor: string | undefined): Promise<DatosDispositivo | null> {
+  return abrir(valor, 'dispositivo', esquemaDispositivo);
 }
 
 export function opcionesCookie(expira: number): {
