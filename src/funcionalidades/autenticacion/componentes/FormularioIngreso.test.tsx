@@ -115,4 +115,16 @@ describe('FormularioIngreso', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Tu cuenta quedó lista. Ingresa con tu correo y contraseña.');
   });
+
+  it('enlazaAOlvideMiContrasena', () => {
+    pintar();
+
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveAttribute('href', '/ingresar/recuperacion');
+  });
+
+  it('trasRestablecerLaContrasenaMuestraElAvisoDeExito', () => {
+    pintar({ motivo: 'CONTRASENA_RESTABLECIDA' });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Listo, ya puedes entrar con tu nueva contraseña.');
+  });
 });

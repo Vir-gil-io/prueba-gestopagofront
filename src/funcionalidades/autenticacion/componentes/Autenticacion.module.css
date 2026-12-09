@@ -35,6 +35,29 @@
   font-weight: 700;
 }
 
+/* "¿Olvidaste tu contraseña?" debajo de la contraseña, alineado a la derecha y con área táctil completa. */
+.olvido {
+  justify-self: end;
+  margin-top: calc(-1 * var(--espacio-2));
+}
+
+.olvido a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+/* Reenviar el código y usar otro correo: se acomodan en dos renglones en pantallas angostas. */
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-4);
+}
+
 /* Métodos del segundo factor: pastillas que se acomodan en pantallas angostas. */
 .metodos {
   display: flex;

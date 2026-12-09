@@ -25,6 +25,13 @@ export const esquemaEnvioCodigo = z.object({
 });
 export type EnvioCodigo = z.infer<typeof esquemaEnvioCodigo>;
 
+/** Respuesta a "Olvidé mi contraseña": la misma para cualquier correo, registrado o no. */
+export const esquemaRecuperacionSolicitada = z.object({
+  reenviarEnSegundos: z.number(),
+  expiraEn: z.number(),
+});
+export type RecuperacionSolicitada = z.infer<typeof esquemaRecuperacionSolicitada>;
+
 export const esquemaUsuario = z.object({
   id: z.number(),
   clienteId: z.number().nullish(),

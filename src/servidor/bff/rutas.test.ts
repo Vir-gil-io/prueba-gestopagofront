@@ -265,6 +265,26 @@ describe('atenderRuta', () => {
     expect(await res.json()).toEqual({});
   });
 
+  it('springOmiteDatosNulosYLaRutaSinDatosRespondeObjetoVacio', async () => {
+    // RespuestaApi usa @JsonInclude(NON_NULL): con datos nulos Spring no manda la llave.
+    spring('/auth/contrasena/cambio', 200, { codigo: 0, mensaje: 'Contraseña actualizada' });
+    spring('/auth/contrasena/restablecimiento', 200, { codigo: 0, mensaje: 'Listo, ya puedes entrar con tu nueva contraseña' });
+
+    const cambio = await atenderRuta(
+      peticion('/auth/contrasena/cambio', { cookie: await cookieSesion(), cuerpo: '{"actual":"a","nueva":"b"}' }),
+      segmentos('/auth/contrasena/cambio'),
+    );
+    const restablecimiento = await atenderRuta(
+      peticion('/auth/contrasena/restablecimiento', { cuerpo: '{"correo":"juan@correo.com","codigo":"123456","nueva":"b"}' }),
+      segmentos('/auth/contrasena/restablecimiento'),
+    );
+
+    expect(cambio.status).toBe(200);
+    expect(await cambio.json()).toEqual({});
+    expect(restablecimiento.status).toBe(200);
+    expect(await restablecimiento.json()).toEqual({});
+  });
+
   it('respuestaInvalidaDeSpringSeReportaComo502', async () => {
     spring('/pagos/verificacion', 200, { codigo: 0, mensaje: 'ok', datos: { id: 'x' } });
 
@@ -369,6 +389,58 @@ describe('atenderRuta', () => {
 
     expect(comoCliente.status).toBe(403);
     expect(llamadas).toHaveLength(0);
+  });
+
+  it('restablecerLaContrasenaEsPublicoYNoEnviaJwt', async () => {
+    spring('/auth/contrasena/recuperacion', 200, {
+      codigo: 0,
+      mensaje: 'Si el correo está registrado, te enviamos un código para restablecer tu contraseña',
+      datos: { reenviarEnSegundos: 60, expiraEn: 600 },
+    });
+    spring('/auth/contrasena/restablecimiento', 200, { codigo: 0, mensaje: 'Listo', datos: null });
+    const cuerpo = '{"correo":"juan@correo.com","codigo":"123456","nueva":"Nueva#Clave2026"}';
+
+    const solicitud = await atenderRuta(
+      peticion('/auth/contrasena/recuperacion', { cookie: await cookieSesion(), cuerpo: '{"correo":"juan@correo.com"}' }),
+      segmentos('/auth/contrasena/recuperacion'),
+    );
+    const restablecimiento = await atenderRuta(
+      peticion('/auth/contrasena/restablecimiento', { cuerpo }),
+      segmentos('/auth/contrasena/restablecimiento'),
+    );
+
+    expect(await solicitud.json()).toEqual({ reenviarEnSegundos: 60, expiraEn: 600 });
+    expect(restablecimiento.status).toBe(200);
+    expect(llamadas.map(({ ruta, jwt }) => ({ ruta, jwt }))).toEqual([
+      { ruta: '/auth/contrasena/recuperacion', jwt: null },
+      { ruta: '/auth/contrasena/restablecimiento', jwt: null },
+    ]);
+    expect(JSON.parse(llamadas[1]?.cuerpo ?? '{}')).toEqual(JSON.parse(cuerpo));
+  });
+
+  it('restablecerLaContrasenaSoloAceptaSusCamposYTieneLimitePorIp', async () => {
+    const invalidos = [
+      ['/auth/contrasena/recuperacion', '{"correo":"juan@correo.com","rol":"EJECUTIVO"}'],
+      ['/auth/contrasena/recuperacion', '{"correo":5}'],
+      ['/auth/contrasena/restablecimiento', '{"correo":"juan@correo.com","codigo":"123456"}'],
+      ['/auth/contrasena/restablecimiento', '{"correo":"juan@correo.com","codigo":"123456","nueva":"x","usuarioId":1}'],
+    ] as const;
+    for (const [clave, cuerpo] of invalidos) {
+      const res = await atenderRuta(peticion(clave, { cuerpo }), segmentos(clave));
+      expect(res.status, cuerpo).toBe(400);
+    }
+    expect(llamadas).toHaveLength(0);
+
+    spring('/auth/contrasena/recuperacion', 200, { codigo: 0, mensaje: 'ok', datos: { reenviarEnSegundos: 60, expiraEn: 600 } });
+    const solicitar = () =>
+      atenderRuta(
+        peticion('/auth/contrasena/recuperacion', { ip: '198.51.100.40', cuerpo: '{"correo":"a@b.co"}' }),
+        segmentos('/auth/contrasena/recuperacion'),
+      );
+    for (let i = 0; i < 20; i++) {
+      expect((await solicitar()).status).toBe(200);
+    }
+    expect((await solicitar()).status).toBe(429);
   });
 
   it('todasLasRutasExigenOrigenPropio', async () => {

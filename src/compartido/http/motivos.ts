@@ -19,6 +19,7 @@ const MENSAJES: Readonly<Record<string, string>> = Object.freeze({
   USUARIO_INACTIVO: 'Tu acceso está desactivado. Comunícate con tu ejecutivo.',
   CIERRE: 'Cerraste tu sesión.',
   VERIFICACION_VENCIDA: 'Tu verificación venció o se bloqueó. Ingresa de nuevo.',
+  CONTRASENA_RESTABLECIDA: 'Listo, ya puedes entrar con tu nueva contraseña.',
 });
 
 /** El motivo llega en la URL: cualquier valor que no esté en la lista no muestra nada. */

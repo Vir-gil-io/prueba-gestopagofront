@@ -28,7 +28,7 @@ export interface FormularioIngresoProps {
 const CAMPOS = ['correo', 'password'] as const;
 
 function tonoDelMotivo(motivo: string | null): AvisoProps['tono'] {
-  if (motivo === 'CIERRE') {
+  if (motivo === 'CIERRE' || motivo === 'CONTRASENA_RESTABLECIDA') {
     return 'exito';
   }
   return motivo === 'USUARIO_INACTIVO' ? 'pendiente' : 'info';
@@ -113,6 +113,9 @@ export function FormularioIngreso({ motivo, registroListo, siguiente }: Formular
           autoComplete="current-password"
           {...register('password')}
         />
+        <p className={estilos.olvido}>
+          <Link href="/ingresar/recuperacion">¿Olvidaste tu contraseña?</Link>
+        </p>
 
         <Boton type="submit" ancho cargando={ingreso.isPending}>
           Ingresar

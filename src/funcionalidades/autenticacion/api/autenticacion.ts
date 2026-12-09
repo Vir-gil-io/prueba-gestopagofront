@@ -1,6 +1,7 @@
 import type {
   EnvioCodigo,
   MetodoSegundoFactor,
+  RecuperacionSolicitada,
   RespuestaAcceso,
   RespuestaInicio,
 } from '@/compartido/contrato/autenticacion';
@@ -24,4 +25,12 @@ export function reemplazarSesion(): Promise<RespuestaAcceso> {
 
 export function cerrarSesion(): Promise<Record<string, never>> {
   return pedir<Record<string, never>>('/api/auth/sesion/cierre');
+}
+
+export function solicitarRestablecimiento(datos: { correo: string }): Promise<RecuperacionSolicitada> {
+  return pedir<RecuperacionSolicitada>('/api/auth/contrasena/recuperacion', datos);
+}
+
+export function restablecerContrasena(datos: { correo: string; codigo: string; nueva: string }): Promise<unknown> {
+  return pedir<unknown>('/api/auth/contrasena/restablecimiento', datos);
 }

@@ -1,5 +1,6 @@
 import { expect, test } from './soporte/prueba';
 import { registrarCliente } from './soporte/api';
+import { esperarCorreo } from './soporte/buzon';
 import { ingresar } from './soporte/ui';
 
 test('ingresaConCodigoPorCorreo', async ({ page }) => {
@@ -9,6 +10,31 @@ test('ingresaConCodigoPorCorreo', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/catalogo$/);
   await expect(page.getByRole('region', { name: 'Tu cuenta' })).toContainText('$1,000.00');
+});
+
+test('restableceLaContrasenaOlvidadaConElCodigoDelCorreo', async ({ page }) => {
+  const cliente = await registrarCliente();
+  const nueva = `${cliente.password}7`;
+
+  await page.goto('/ingresar');
+  await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
+  await expect(page).toHaveURL(/\/ingresar\/recuperacion$/);
+  await page.getByLabel('Correo', { exact: true }).fill(cliente.correo);
+  const desde = new Date();
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'te enviamos un código de 6 dígitos' })).toBeFocused();
+
+  const correo = await esperarCorreo(cliente.correo, /^Restablece tu contraseña/, desde);
+  const codigo = /\b(\d{6})\b/.exec(correo.texto)?.[1] ?? '';
+  await page.getByLabel('Código del correo').fill(codigo);
+  await page.getByLabel('Contraseña nueva', { exact: true }).fill(nueva);
+  await page.getByLabel('Confirma la contraseña nueva', { exact: true }).fill(nueva);
+  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+
+  await expect(page).toHaveURL(/\/ingresar\?motivo=CONTRASENA_RESTABLECIDA$/);
+  await expect(page.getByRole('status')).toContainText('Listo, ya puedes entrar con tu nueva contraseña.');
+  await ingresar(page, cliente.correo, nueva);
+  await expect(page).toHaveURL(/\/catalogo$/);
 });
 
 test('paginaProtegidaSinSesionLlevaAIngresar', async ({ page }) => {
