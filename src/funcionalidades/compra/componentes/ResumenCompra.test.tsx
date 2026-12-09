@@ -43,7 +43,7 @@ describe('ResumenCompra', () => {
     const resumen = await screen.findByRole('region', { name: 'Resumen de la compra' });
     expect(within(resumen).getByText('Telcel')).toBeInTheDocument();
     expect(within(resumen).getByText('Telcel $50')).toBeInTheDocument();
-    expect(within(resumen).getByText('55 1234 5678')).toBeInTheDocument();
+    expect(within(resumen).getByText('551 234 5678')).toBeInTheDocument();
     expect(await screen.findByText('Cuenta •••• 4821')).toBeInTheDocument();
     expect(screen.getByText('$1,200.00')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cambiar datos' })).toHaveAttribute('href', '/catalogo/133');

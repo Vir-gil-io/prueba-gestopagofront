@@ -1,27 +1,15 @@
 import { z } from 'zod';
-import { cumpleContrasena } from '@/compartido/validacion/contrasena';
+import { revisarConfirmacion, revisarContrasenaNueva } from '@/compartido/validacion/contrasenaNueva';
 import { esquemaCodigo } from '../../autenticacion/esquemas/ingreso';
 
 /** Contraseña actual, la nueva con la política de Spring y su confirmación. */
 export const esquemaCambioContrasena = z
   .object({
     actual: z.string().min(1, 'Escribe tu contraseña actual.'),
-    nueva: z.string().superRefine((valor, ctx) => {
-      if (!valor) {
-        ctx.addIssue({ code: 'custom', message: 'Escribe una contraseña nueva.' });
-      } else if (!cumpleContrasena(valor)) {
-        ctx.addIssue({ code: 'custom', message: 'Tu contraseña nueva aún no cumple todos los requisitos de la lista.' });
-      }
-    }),
+    nueva: z.string().superRefine(revisarContrasenaNueva),
     confirmacion: z.string(),
   })
-  .superRefine((valores, ctx) => {
-    if (!valores.confirmacion) {
-      ctx.addIssue({ code: 'custom', path: ['confirmacion'], message: 'Escribe otra vez tu contraseña nueva.' });
-    } else if (valores.confirmacion !== valores.nueva) {
-      ctx.addIssue({ code: 'custom', path: ['confirmacion'], message: 'Las contraseñas no coinciden.' });
-    }
-  });
+  .superRefine(revisarConfirmacion);
 
 export type ValoresCambioContrasena = z.input<typeof esquemaCambioContrasena>;
 

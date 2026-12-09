@@ -2,6 +2,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import QRCode from 'qrcode';
 import { z } from 'zod';
+import { esquemaRecuperacionSolicitada } from '@/compartido/contrato/autenticacion';
 import { esquemaServicio } from '@/compartido/contrato/catalogo';
 import { esquemaCliente, esquemaCodigoPostal, esquemaEstado, esquemaPais } from '@/compartido/contrato/clientes';
 import { esquemaPagina } from '@/compartido/contrato/comun';
@@ -26,7 +27,8 @@ interface RutaBff {
   alExito?: (s: DatosSesion) => Partial<DatosSesion>;
 }
 
-const sinDatos = z.unknown();
+/** Spring omite `datos` cuando es nulo (@JsonInclude NON_NULL), así que la llave puede faltar. */
+const sinDatos = z.unknown().optional();
 
 /**
  * Baja y reactivación: el navegador manda solo el identificador y el BFF pone el estatus, así estas rutas no sirven
@@ -39,6 +41,12 @@ const entradaReactivacionCuenta = z
   .object({ numeroCuenta: z.string().regex(/^\d{10}$/) })
   .strict()
   .transform(({ numeroCuenta }) => ({ numeroCuenta, estatus: 'ACTIVA' }));
+
+/** "Olvidé mi contraseña": solo los campos de cada paso; Spring valida el formato. */
+const entradaSolicitudRestablecimiento = z.object({ correo: z.string().max(100) }).strict();
+const entradaRestablecimiento = z
+  .object({ correo: z.string().max(100), codigo: z.string().max(20), nueva: z.string().max(200) })
+  .strict();
 
 function ruta(spring: string, acceso: Acceso, esquema: z.ZodType, extra: Partial<RutaBff> = {}): RutaBff {
   return { spring, acceso, esquema, ...extra };
@@ -71,6 +79,13 @@ export const RUTAS_BFF: Readonly<Record<string, RutaBff>> = Object.freeze({
   '/pagos/consulta': ruta('/pagos/consulta', 'CLIENTE', esquemaPagina(esquemaPago)),
   '/pagos/verificacion': ruta('/pagos/verificacion', 'CLIENTE', esquemaPago),
   '/auth/contrasena/cambio': ruta('/auth/contrasena/cambio', 'SESION', sinDatos),
+  // Públicas y con el límite por IP de /auth/. La primera responde igual aunque el correo no esté registrado.
+  '/auth/contrasena/recuperacion': ruta('/auth/contrasena/recuperacion', 'PUBLICA', esquemaRecuperacionSolicitada, {
+    entrada: entradaSolicitudRestablecimiento,
+  }),
+  '/auth/contrasena/restablecimiento': ruta('/auth/contrasena/restablecimiento', 'PUBLICA', sinDatos, {
+    entrada: entradaRestablecimiento,
+  }),
   '/auth/recuperacion/regeneracion': ruta('/auth/recuperacion/regeneracion', 'SESION', esquemaCodigosRecuperacion),
   '/auth/totp/enrolamiento': ruta('/auth/totp/enrolamiento', 'SESION', esquemaEnrolamientoTotp, {
     transformar: async (datos) => {

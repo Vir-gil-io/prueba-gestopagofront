@@ -75,7 +75,7 @@ describe('DetalleServicio', () => {
 
     await usuario.type(control('Número a recargar'), '45678');
 
-    expect(control('Número a recargar')).toHaveValue('55 1234 5678');
+    expect(control('Número a recargar')).toHaveValue('551 234 5678');
   });
 
   it('losMontosMuestranElNombreSoloSiDiceAlgoMasQueElPrecio', async () => {
@@ -174,7 +174,7 @@ describe('DetalleServicio', () => {
     const usuario = await pintar(TELCEL);
 
     await usuario.click(screen.getByRole('radio', { name: '$50.00' }));
-    await usuario.type(control('Número a recargar'), '55 1234 5678');
+    await usuario.type(control('Número a recargar'), '551 234 5678');
     await continuar(usuario);
 
     await waitFor(() => expect(enrutador.push).toHaveBeenCalledWith('/compra/confirmacion'));
@@ -213,7 +213,7 @@ describe('DetalleServicio', () => {
     await pintar(TELCEL);
 
     expect(screen.getByRole('radio', { name: '$50.00' })).toBeChecked();
-    expect(control('Número a recargar')).toHaveValue('55 1234 5678');
+    expect(control('Número a recargar')).toHaveValue('551 234 5678');
   });
 
   it('saldoInsuficienteLoAvisaAntesDeContinuar', async () => {

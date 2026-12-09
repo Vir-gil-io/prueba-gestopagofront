@@ -15,6 +15,7 @@ describe('mensajeDeMotivo', () => {
     expect(mensajeDeMotivo('USUARIO_INACTIVO')).toBe('Tu acceso está desactivado. Comunícate con tu ejecutivo.');
     expect(mensajeDeMotivo('CIERRE')).toBe('Cerraste tu sesión.');
     expect(mensajeDeMotivo('VERIFICACION_VENCIDA')).toBe('Tu verificación venció o se bloqueó. Ingresa de nuevo.');
+    expect(mensajeDeMotivo('CONTRASENA_RESTABLECIDA')).toBe('Listo, ya puedes entrar con tu nueva contraseña.');
   });
 
   it('unMotivoDesconocidoOVacioNoMuestraNada', () => {

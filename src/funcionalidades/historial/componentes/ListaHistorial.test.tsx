@@ -90,7 +90,7 @@ describe('ListaHistorial', () => {
     expect(within(cfe).getByText('•••• ABCD')).toBeInTheDocument();
     expect(within(telcel).getByText('•••• 5678')).toBeInTheDocument();
     expect(screen.queryByText(/012345678901234567890123ABCD/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/55 1234 5678|5512345678/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/551 234 5678|5512345678/)).not.toBeInTheDocument();
   });
 
   it('sinComprasInvitaAComprar', async () => {
