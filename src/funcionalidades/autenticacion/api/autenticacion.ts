@@ -3,19 +3,24 @@ import type {
   MetodoSegundoFactor,
   RecuperacionSolicitada,
   RespuestaAcceso,
-  RespuestaInicio,
+  RespuestaLogin,
 } from '@/compartido/contrato/autenticacion';
 import { pedir } from '@/compartido/http/api';
 
-export function iniciarSesion(datos: { correo: string; password: string }): Promise<RespuestaInicio> {
-  return pedir<RespuestaInicio>('/api/auth/login', datos);
+/** Pide el segundo factor o, si este navegador está recordado, entra directo. */
+export function iniciarSesion(datos: { correo: string; password: string }): Promise<RespuestaLogin> {
+  return pedir<RespuestaLogin>('/api/auth/login', datos);
 }
 
 export function enviarCodigoCorreo(): Promise<EnvioCodigo> {
   return pedir<EnvioCodigo>('/api/auth/codigo-correo');
 }
 
-export function verificarSegundoFactor(datos: { metodo: MetodoSegundoFactor; codigo: string }): Promise<RespuestaAcceso> {
+export function verificarSegundoFactor(datos: {
+  metodo: MetodoSegundoFactor;
+  codigo: string;
+  recordarDispositivo: boolean;
+}): Promise<RespuestaAcceso> {
   return pedir<RespuestaAcceso>('/api/auth/segundo-factor', datos);
 }
 
