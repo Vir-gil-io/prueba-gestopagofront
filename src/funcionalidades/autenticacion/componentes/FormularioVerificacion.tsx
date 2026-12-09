@@ -49,6 +49,8 @@ function Verificacion({ estado }: { estado: EstadoVerificacion }) {
   const router = useRouter();
   const [metodo, setMetodo] = useState<MetodoSegundoFactor>(() => metodoInicial(estado.metodos));
   const [sesionActiva, setSesionActiva] = useState<Sesion | null>(null);
+  // Marcada por omisión: desmarcarla sirve en computadoras compartidas.
+  const [recordar, setRecordar] = useState(true);
   const esRecuperacion = metodo === 'RECUPERACION';
   const {
     register,
@@ -59,7 +61,9 @@ function Verificacion({ estado }: { estado: EstadoVerificacion }) {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(esquemaCodigo(metodo)),
-    mode: 'onTouched',
+    // Solo al verificar: un error al salir del campo empuja la casilla y el botón a mitad del clic, y el clic se pierde
+    // (visto en el navegador).
+    mode: 'onSubmit',
     reValidateMode: 'onChange',
     defaultValues: { codigo: '' },
   });
@@ -155,7 +159,9 @@ function Verificacion({ estado }: { estado: EstadoVerificacion }) {
         <form
           className={estilos.formulario}
           noValidate
-          onSubmit={handleSubmit(({ codigo }) => verificacion.mutate({ metodo, codigo }))}
+          onSubmit={handleSubmit(({ codigo }) =>
+            verificacion.mutate({ metodo, codigo, recordarDispositivo: recordar }),
+          )}
         >
           <div className={estilos.codigo}>
             <Campo
@@ -179,6 +185,10 @@ function Verificacion({ estado }: { estado: EstadoVerificacion }) {
               />
             </Campo>
           </div>
+          <label className={estilos.casilla}>
+            <input type="checkbox" checked={recordar} onChange={(evento) => setRecordar(evento.target.checked)} />
+            No pedir el código en este dispositivo hasta la medianoche
+          </label>
           <div className={estilos.acciones}>
             <Boton type="submit" ancho cargando={verificacion.isPending}>
               Verificar

@@ -12,6 +12,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => enrutador }));
 // Mediodía del 5 de diciembre en la Ciudad de México.
 const AHORA = new Date('2026-12-05T18:00:00Z');
 const ACCESO_CLIENTE = { rol: 'CLIENTE', nombre: 'Juan Perez', destino: '/catalogo' };
+const CASILLA = 'No pedir el código en este dispositivo hasta la medianoche';
 const SESION_MOVIL = {
   plataforma: 'MOVIL',
   dispositivo: 'App Android (Pixel 7)',
@@ -239,7 +240,7 @@ describe('FormularioVerificacion', () => {
 
     expect(await screen.findByText('El código no es correcto. Te quedan 4 intentos')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /código/i })).toHaveAttribute('aria-invalid', 'true');
-    expect(bff.llamadasA('/api/auth/segundo-factor')[0]?.cuerpo).toEqual({ metodo: 'TOTP', codigo: '123456' });
+    expect(bff.llamadasA('/api/auth/segundo-factor')[0]?.cuerpo).toEqual({ metodo: 'TOTP', codigo: '123456', recordarDispositivo: true });
     expect(bff.llamadasA('/api/auth/codigo-correo')).toHaveLength(0);
     expect(redirigir).not.toHaveBeenCalled();
   });
@@ -253,6 +254,51 @@ describe('FormularioVerificacion', () => {
 
     await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/historial'));
     expect(sessionStorage.getItem(CLAVE_VERIFICACION)).toBeNull();
+  });
+
+  it('laCasillaApareceMarcadaYSeEnviaRecordarDispositivoVerdadero', async () => {
+    guardarDesafio(['TOTP']);
+    const bff = simularBff({ '/api/auth/segundo-factor': () => exito(ACCESO_CLIENTE) });
+    const { usuario } = pintar();
+
+    expect(await screen.findByRole('checkbox', { name: CASILLA })).toBeChecked();
+    await escribirYVerificar(usuario, '654321');
+
+    await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/catalogo'));
+    expect(bff.llamadasA('/api/auth/segundo-factor')[0]?.cuerpo).toEqual({
+      metodo: 'TOTP',
+      codigo: '654321',
+      recordarDispositivo: true,
+    });
+  });
+
+  it('alDesmarcarlaSeEnviaRecordarDispositivoFalso', async () => {
+    guardarDesafio(['TOTP']);
+    const bff = simularBff({ '/api/auth/segundo-factor': () => exito(ACCESO_CLIENTE) });
+    const { usuario } = pintar();
+
+    await usuario.click(await screen.findByRole('checkbox', { name: CASILLA }));
+    await escribirYVerificar(usuario, '654321');
+
+    await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/catalogo'));
+    expect(bff.llamadasA('/api/auth/segundo-factor')[0]?.cuerpo).toMatchObject({ recordarDispositivo: false });
+  });
+
+  // Visto en el navegador: el error al salir del código vacío aparecía entre el mousedown y el mouseup del clic en
+  // la casilla, la empujaba hacia abajo y el clic se perdía. El código vacío solo se marca al verificar.
+  it('salirDelCodigoVacioNoMarcaErrorYLaCasillaSeDesmarcaAlPrimerClic', async () => {
+    guardarDesafio(['TOTP']);
+    const bff = simularBff({ '/api/auth/segundo-factor': () => exito(ACCESO_CLIENTE) });
+    const { usuario } = pintar();
+
+    await usuario.click(await screen.findByRole('textbox', { name: /código/i }));
+    await usuario.click(screen.getByRole('checkbox', { name: CASILLA }));
+
+    expect(screen.queryByText('Escribe el código.')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: CASILLA })).not.toBeChecked();
+    await usuario.click(screen.getByRole('button', { name: 'Verificar' }));
+    expect(await screen.findByText('Escribe el código.')).toBeInTheDocument();
+    expect(bff.llamadasA('/api/auth/segundo-factor')).toHaveLength(0);
   });
 
   it('desafioBloqueadoRegresaAIngresar', async () => {
@@ -342,7 +388,11 @@ describe('FormularioVerificacion', () => {
     await usuario.click(screen.getByRole('button', { name: 'Verificar' }));
 
     await waitFor(() => expect(bff.llamadasA('/api/auth/segundo-factor')).toHaveLength(1));
-    expect(bff.llamadasA('/api/auth/segundo-factor')[0]?.cuerpo).toEqual({ metodo: 'RECUPERACION', codigo: 'ABCDE-23456' });
+    expect(bff.llamadasA('/api/auth/segundo-factor')[0]?.cuerpo).toEqual({
+      metodo: 'RECUPERACION',
+      codigo: 'ABCDE-23456',
+      recordarDispositivo: true,
+    });
   });
 
   it('unCodigoIncompletoSeMarcaSinLlamarAlServidor', async () => {

@@ -117,6 +117,21 @@
   gap: var(--espacio-3);
 }
 
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: var(--control-min);
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--tinta);
+}
+
 .volver {
   justify-self: start;
   color: var(--tinta);

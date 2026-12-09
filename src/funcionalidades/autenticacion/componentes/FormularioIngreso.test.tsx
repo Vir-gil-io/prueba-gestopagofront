@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exito, fallo, simularBff } from '../../../../pruebas/bff';
@@ -10,6 +10,20 @@ const enrutador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: 
 vi.mock('next/navigation', () => ({ useRouter: () => enrutador }));
 
 const DESAFIO = { metodos: ['CORREO', 'TOTP'], expiraEn: 300, correoEnmascarado: 'j•••@gmail.com' };
+const ACCESO_CLIENTE = { rol: 'CLIENTE', nombre: 'Juan Perez', destino: '/catalogo' };
+const SESION_MOVIL = {
+  plataforma: 'MOVIL',
+  dispositivo: 'App Android (Pixel 7)',
+  inicio: '2026-12-05T16:42:00Z',
+  ultimoUso: '2026-12-05T17:50:00Z',
+  expiraMaximo: '2026-12-06T00:42:00Z',
+};
+
+async function ingresar(usuario: ReturnType<typeof userEvent.setup>) {
+  await usuario.type(screen.getByLabelText('Correo'), 'juan@gmail.com');
+  await usuario.type(screen.getByLabelText('Contraseña'), 'Secreta#2026');
+  await usuario.click(screen.getByRole('button', { name: 'Ingresar' }));
+}
 
 function pintar(props: Partial<Parameters<typeof FormularioIngreso>[0]> = {}) {
   const { Envoltorio, redirigir } = crearEnvoltorio();
@@ -63,6 +77,52 @@ describe('FormularioIngreso', () => {
       ...DESAFIO,
       siguiente: '/historial',
     });
+  });
+
+  it('conDispositivoRecordadoVaDirectoAlDestinoSinPasarPorLaVerificacion', async () => {
+    simularBff({ '/api/auth/login': () => exito(ACCESO_CLIENTE) });
+    const { usuario } = pintar({ siguiente: '/historial' });
+
+    await ingresar(usuario);
+
+    await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/historial'));
+    expect(enrutador.push).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(CLAVE_VERIFICACION)).toBeNull();
+  });
+
+  it('conSesionActivaMuestraElDialogoYAlConfirmarReemplazaYEntra', async () => {
+    const bff = simularBff({
+      '/api/auth/login': () => fallo(409, 'SESION_ACTIVA', 'Ya tienes una sesión activa', { sesionActiva: SESION_MOVIL }),
+      '/api/auth/sesion/reemplazo': () => exito(ACCESO_CLIENTE),
+    });
+    const { usuario } = pintar();
+
+    await ingresar(usuario);
+    const dialogo = await screen.findByRole('dialog');
+    expect(dialogo).toHaveTextContent('¿Cerrarla y entrar aquí?');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Cerrar la otra sesión y entrar' }));
+
+    await waitFor(() => expect(enrutador.replace).toHaveBeenCalledWith('/catalogo'));
+    expect(bff.llamadasA('/api/auth/sesion/reemplazo')).toHaveLength(1);
+    expect(enrutador.push).not.toHaveBeenCalled();
+  });
+
+  it('alCancelarElDialogoSeQuedaEnElIngreso', async () => {
+    const bff = simularBff({
+      '/api/auth/login': () => fallo(409, 'SESION_ACTIVA', 'Ya tienes una sesión activa', { sesionActiva: SESION_MOVIL }),
+      '/api/auth/sesion/reemplazo': () => exito(ACCESO_CLIENTE),
+    });
+    const { usuario } = pintar();
+
+    await ingresar(usuario);
+    await usuario.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(bff.llamadasA('/api/auth/sesion/reemplazo')).toHaveLength(0);
+    expect(enrutador.replace).not.toHaveBeenCalled();
+    expect(enrutador.push).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Ingresar' })).toBeInTheDocument();
   });
 
   it('credencialesInvalidasMuestranElMensajeDelServidor', async () => {

@@ -5,11 +5,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { reiniciarLimites } from '@/servidor/seguridad/limite';
 import {
   abrirDesafio,
+  abrirDispositivo,
   abrirSesion,
   COOKIE_DESAFIO,
+  COOKIE_DISPOSITIVO,
   COOKIE_SESION,
   sellarDesafio,
+  sellarDispositivo,
   sellarSesion,
+  type DatosDispositivo,
   type DatosSesion,
 } from '@/servidor/sesion/cookies';
 import { saludSpring } from '../../../pruebas/spring';
@@ -143,6 +147,27 @@ async function cookieSesion(cambios: Partial<DatosSesion> = {}) {
       ...cambios,
     }),
   };
+}
+
+const LLAVE = 'llave-del-dispositivo-43-caracteres-aaaaaaa';
+
+async function cookieDispositivo(cambios: Partial<DatosDispositivo> = {}) {
+  return {
+    [COOKIE_DISPOSITIVO]: await sellarDispositivo({
+      llave: LLAVE,
+      correo: 'juan.perez@example.test',
+      vence: AHORA + 12 * 3_600_000,
+      ...cambios,
+    }),
+  };
+}
+
+function desafioDeSpring() {
+  spring('/auth/login', 200, ok({ desafio: 'desafio-123', metodos: ['CORREO'], expiraEn: 300, correoEnmascarado: 'ju***@example.test' }));
+}
+
+function lineaCookie(res: NextResponse, nombre: string): string | undefined {
+  return res.headers.getSetCookie().find((linea) => linea.startsWith(`${nombre}=`));
 }
 
 function borrada(res: NextResponse, nombre: string): boolean {
@@ -349,6 +374,165 @@ describe('verificar y reemplazar', () => {
       });
     }
     expect(llamadas).toHaveLength(0);
+  });
+});
+
+describe('dispositivo recordado', () => {
+  const INICIO = { metodos: ['CORREO'], expiraEn: 300, correoEnmascarado: 'ju***@example.test' };
+  const credenciales = { correo: 'juan.perez@example.test', password: 'Segura#2026x' };
+
+  it('sinCookieDeDispositivoElIngresoPideCodigoComoAntes', async () => {
+    desafioDeSpring();
+
+    const res = await iniciar(peticion('/auth/login', { cuerpo: credenciales }));
+
+    expect(await res.json()).toEqual(INICIO);
+    expect(llamadas.map((llamada) => llamada.ruta)).toEqual(['/auth/login']);
+  });
+
+  it('conLlaveDelMismoCorreoEntraDirectoYResponde200ConDestino', async () => {
+    desafioDeSpring();
+    spring('/auth/segundo-factor', 200, ok(login()));
+    spring('/clientes/consulta', 200, ok(clientes));
+
+    const res = await iniciar(peticion('/auth/login', { cuerpo: credenciales, cookies: await cookieDispositivo() }));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ rol: 'CLIENTE', nombre: 'Juan Perez', destino: '/catalogo' });
+    expect(llamadas[1]).toEqual({
+      ruta: '/auth/segundo-factor',
+      cuerpo: { desafio: 'desafio-123', metodo: 'DISPOSITIVO', codigo: LLAVE },
+      jwt: null,
+    });
+    expect((await abrirSesion(res.cookies.get(COOKIE_SESION)?.value))?.jwt).toBe(JWT);
+    expect(borrada(res, COOKIE_DESAFIO)).toBe(true);
+    expect(lineaCookie(res, COOKIE_DISPOSITIVO)).toBeUndefined();
+  });
+
+  it('elCorreoSeNormalizaAntesDeCompararlo', async () => {
+    desafioDeSpring();
+    spring('/auth/segundo-factor', 200, ok(login()));
+    spring('/clientes/consulta', 200, ok(clientes));
+
+    const res = await iniciar(
+      peticion('/auth/login', { cuerpo: { ...credenciales, correo: '  Juan.Perez@Example.TEST ' }, cookies: await cookieDispositivo() }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(llamadas[1]?.cuerpo).toMatchObject({ metodo: 'DISPOSITIVO', codigo: LLAVE });
+  });
+
+  it('conLlaveDeOtroCorreoNoLaPrueba', async () => {
+    desafioDeSpring();
+
+    const res = await iniciar(
+      peticion('/auth/login', { cuerpo: credenciales, cookies: await cookieDispositivo({ correo: 'otra.persona@example.test' }) }),
+    );
+
+    expect(await res.json()).toEqual(INICIO);
+    expect(llamadas.map((llamada) => llamada.ruta)).toEqual(['/auth/login']);
+    expect(lineaCookie(res, COOKIE_DISPOSITIVO)).toBeUndefined();
+  });
+
+  it('conSesionActivaResponde409YConservaElDesafio', async () => {
+    const sesionActiva = { ...sesionSpring, plataforma: 'MOVIL', dispositivo: 'Pixel 9' };
+    desafioDeSpring();
+    spring('/auth/segundo-factor', 409, error('SESION_ACTIVA', 'Ya tienes una sesión activa', { sesionActiva }));
+
+    const res = await iniciar(peticion('/auth/login', { cuerpo: credenciales, cookies: await cookieDispositivo() }));
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ tipo: 'SESION_ACTIVA', sesionActiva });
+    expect((await abrirDesafio(res.cookies.get(COOKIE_DESAFIO)?.value))?.desafio).toBe('desafio-123');
+    expect(res.cookies.get(COOKIE_SESION)).toBeUndefined();
+    expect(lineaCookie(res, COOKIE_DISPOSITIVO)).toBeUndefined();
+  });
+
+  it('conDispositivoNoRecordadoBorraLaCookieYPideCodigo', async () => {
+    desafioDeSpring();
+    spring('/auth/segundo-factor', 422, error('DISPOSITIVO_NO_RECORDADO', 'Este dispositivo ya no está recordado.'));
+
+    const res = await iniciar(peticion('/auth/login', { cuerpo: credenciales, cookies: await cookieDispositivo() }));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(INICIO);
+    expect(borrada(res, COOKIE_DISPOSITIVO)).toBe(true);
+    expect((await abrirDesafio(res.cookies.get(COOKIE_DESAFIO)?.value))?.desafio).toBe('desafio-123');
+  });
+
+  it('siProbarLaLlaveFallaPorTiempoSiguePidiendoCodigoSinBorrarLaCookie', async () => {
+    const fallas = [
+      () => new HttpResponse('<html>Bad Gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }),
+      () => HttpResponse.error(),
+      () => HttpResponse.json(error('ERROR_INTERNO', 'Falla'), { status: 500 }),
+    ];
+    for (const falla of fallas) {
+      desafioDeSpring();
+      servidor.use(http.post(`${SPRING}/auth/segundo-factor`, falla));
+
+      const res = await iniciar(peticion('/auth/login', { cuerpo: credenciales, cookies: await cookieDispositivo() }));
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(INICIO);
+      expect(lineaCookie(res, COOKIE_DISPOSITIVO)).toBeUndefined();
+      expect((await abrirDesafio(res.cookies.get(COOKIE_DESAFIO)?.value))?.desafio).toBe('desafio-123');
+    }
+  });
+
+  it('verificarConRecordarCreaLaCookieSelladaHttpOnly', async () => {
+    spring('/auth/segundo-factor', 200, ok({ ...login(), dispositivo: { llave: LLAVE, venceEn: 43_200 } }));
+    spring('/clientes/consulta', 200, ok(clientes));
+
+    const res = await verificar(
+      peticion('/auth/segundo-factor', {
+        cuerpo: { metodo: 'CORREO', codigo: '123456', recordarDispositivo: true },
+        cookies: await cookieDesafio(),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.text()).not.toContain(LLAVE);
+    expect(llamadas[0]?.cuerpo).toEqual({ desafio: 'desafio-123', metodo: 'CORREO', codigo: '123456', recordarDispositivo: true });
+    const linea = lineaCookie(res, COOKIE_DISPOSITIVO) ?? '';
+    expect(linea).toMatch(/HttpOnly/i);
+    expect(linea).toMatch(/Secure/i);
+    expect(linea).toMatch(/SameSite=Strict/i);
+    expect(linea).not.toContain(LLAVE);
+    expect(await abrirDispositivo(res.cookies.get(COOKIE_DISPOSITIVO)?.value)).toEqual({
+      llave: LLAVE,
+      correo: 'juan.perez@example.test',
+      vence: AHORA + 43_200_000,
+    });
+  });
+
+  it('verificarSinRecordarEnviaFalsoYNoCreaLaCookie', async () => {
+    spring('/auth/segundo-factor', 200, ok(login()));
+    spring('/clientes/consulta', 200, ok(clientes));
+
+    const res = await verificar(peticion('/auth/segundo-factor', { cuerpo: { metodo: 'CORREO', codigo: '123456' }, cookies: await cookieDesafio() }));
+
+    expect(llamadas[0]?.cuerpo).toMatchObject({ recordarDispositivo: false });
+    expect(lineaCookie(res, COOKIE_DISPOSITIVO)).toBeUndefined();
+  });
+
+  it('reemplazarConDispositivoEnLaRespuestaCreaLaCookie', async () => {
+    spring('/auth/sesion/reemplazo', 200, ok({ ...login(), dispositivo: { llave: LLAVE, venceEn: 60 } }));
+    spring('/clientes/consulta', 200, ok(clientes));
+
+    const res = await reemplazar(peticion('/auth/sesion/reemplazo', { cuerpo: {}, cookies: await cookieDesafio() }));
+
+    expect((await abrirDispositivo(res.cookies.get(COOKIE_DISPOSITIVO)?.value))?.llave).toBe(LLAVE);
+  });
+
+  it('cerrarSesionNoBorraLaCookieDelDispositivo', async () => {
+    spring('/auth/sesion/cierre', 200, ok(null));
+
+    const res = await cerrar(
+      peticion('/auth/sesion/cierre', { cuerpo: {}, cookies: { ...(await cookieSesion()), ...(await cookieDispositivo()) } }),
+    );
+
+    expect(borrada(res, COOKIE_SESION)).toBe(true);
+    expect(lineaCookie(res, COOKIE_DISPOSITIVO)).toBeUndefined();
   });
 });
 

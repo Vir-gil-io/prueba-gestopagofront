@@ -4,17 +4,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { esAcceso, type RespuestaAcceso } from '@/compartido/contrato/autenticacion';
+import type { Sesion } from '@/compartido/contrato/comun';
 import { ErrorApi } from '@/compartido/http/ErrorApi';
 import { mensajeDeMotivo } from '@/compartido/http/motivos';
 import { Aviso, type AvisoProps } from '@/compartido/ui/Aviso';
 import { Boton } from '@/compartido/ui/Boton';
 import { Campo } from '@/compartido/ui/Campo';
 import { CampoContrasena } from '@/compartido/ui/CampoContrasena';
-import { iniciarSesion } from '../api/autenticacion';
+import { iniciarSesion, reemplazarSesion } from '../api/autenticacion';
+import { destinoSeguro } from '../destino';
 import { esquemaIngreso, type DatosIngreso } from '../esquemas/ingreso';
-import { guardarVerificacion } from '../estadoVerificacion';
+import { borrarVerificacion, guardarVerificacion } from '../estadoVerificacion';
 import estilos from './Autenticacion.module.css';
+import { DialogoSesionActiva } from './DialogoSesionActiva';
 
 export interface FormularioIngresoProps {
   /** `?motivo=` con el que se llegó (sesión reemplazada, vencida, cierre...). */
@@ -26,6 +31,11 @@ export interface FormularioIngresoProps {
 }
 
 const CAMPOS = ['correo', 'password'] as const;
+const DESAFIO_TERMINADO = new Set(['DESAFIO_INVALIDO', 'DESAFIO_BLOQUEADO']);
+
+function terminoElDesafio(error: Error | null): boolean {
+  return error instanceof ErrorApi && DESAFIO_TERMINADO.has(error.tipo);
+}
 
 function tonoDelMotivo(motivo: string | null): AvisoProps['tono'] {
   if (motivo === 'CIERRE' || motivo === 'CONTRASENA_RESTABLECIDA') {
@@ -36,6 +46,8 @@ function tonoDelMotivo(motivo: string | null): AvisoProps['tono'] {
 
 export function FormularioIngreso({ motivo, registroListo, siguiente }: FormularioIngresoProps) {
   const router = useRouter();
+  // Con el dispositivo recordado y otra sesión abierta, el reemplazo se confirma aquí mismo.
+  const [sesionActiva, setSesionActiva] = useState<Sesion | null>(null);
   const {
     register,
     handleSubmit,
@@ -48,15 +60,29 @@ export function FormularioIngreso({ motivo, registroListo, siguiente }: Formular
     defaultValues: { correo: '', password: '' },
   });
 
+  function entrar(acceso: RespuestaAcceso) {
+    borrarVerificacion();
+    router.replace(destinoSeguro(siguiente, acceso.rol));
+  }
+
   const ingreso = useMutation({
     mutationFn: (datos: DatosIngreso) => iniciarSesion(datos),
     meta: { manejarSesion: false },
     onSuccess: (respuesta) => {
+      if (esAcceso(respuesta)) {
+        // Este navegador ya verificó hoy el segundo factor: no se pide otro código.
+        entrar(respuesta);
+        return;
+      }
       guardarVerificacion({ ...respuesta, siguiente });
       router.push('/ingresar/verificacion');
     },
     onError: (error) => {
       if (!(error instanceof ErrorApi)) {
+        return;
+      }
+      if (error.tipo === 'SESION_ACTIVA' && error.sesionActiva) {
+        setSesionActiva(error.sesionActiva);
         return;
       }
       for (const { campo, mensaje } of error.errores) {
@@ -68,10 +94,32 @@ export function FormularioIngreso({ motivo, registroListo, siguiente }: Formular
     },
   });
 
+  const reemplazo = useMutation({
+    mutationFn: reemplazarSesion,
+    meta: { manejarSesion: false },
+    onSuccess: entrar,
+    onError: (error) => {
+      // Si la confirmación venció, el diálogo se cierra y el aviso pide ingresar de nuevo.
+      if (terminoElDesafio(error)) {
+        setSesionActiva(null);
+      }
+    },
+  });
+
+  function enviar(datos: DatosIngreso) {
+    reemplazo.reset();
+    ingreso.mutate(datos);
+  }
+
   const error = ingreso.error;
   const conErroresDeCampo =
     error instanceof ErrorApi && error.errores.some(({ campo }) => CAMPOS.some((nombre) => nombre === campo));
-  const errorGeneral = error && !conErroresDeCampo ? error.message : null;
+  const sesionYaAbierta = error instanceof ErrorApi && error.tipo === 'SESION_ACTIVA';
+  const errorGeneral = terminoElDesafio(reemplazo.error)
+    ? (reemplazo.error?.message ?? null)
+    : error && !conErroresDeCampo && !sesionYaAbierta
+      ? error.message
+      : null;
   const mensajeMotivo = registroListo
     ? 'Tu cuenta quedó lista. Ingresa con tu correo y contraseña.'
     : mensajeDeMotivo(motivo);
@@ -87,14 +135,14 @@ export function FormularioIngreso({ motivo, registroListo, siguiente }: Formular
         <div className={estilos.avisos}>
           {mensajeMotivo && <Aviso tono={registroListo ? 'exito' : tonoDelMotivo(motivo)}>{mensajeMotivo}</Aviso>}
           {errorGeneral && (
-            <Aviso key={ingreso.submittedAt} tono="error" enfocar>
+            <Aviso key={reemplazo.submittedAt || ingreso.submittedAt} tono="error" enfocar>
               {errorGeneral}
             </Aviso>
           )}
         </div>
       )}
 
-      <form className={estilos.formulario} noValidate onSubmit={handleSubmit((datos) => ingreso.mutate(datos))}>
+      <form className={estilos.formulario} noValidate onSubmit={handleSubmit(enviar)}>
         <Campo id="correo" etiqueta="Correo" error={errors.correo?.message}>
           <input
             type="email"
@@ -125,6 +173,16 @@ export function FormularioIngreso({ motivo, registroListo, siguiente }: Formular
       <p className={estilos.pie}>
         ¿Aún no tienes cuenta? <Link href="/registro">Crea tu cuenta</Link>
       </p>
+
+      {sesionActiva && (
+        <DialogoSesionActiva
+          sesion={sesionActiva}
+          confirmando={reemplazo.isPending}
+          error={reemplazo.error && !terminoElDesafio(reemplazo.error) ? reemplazo.error.message : null}
+          onConfirmar={() => reemplazo.mutate()}
+          onCancelar={() => setSesionActiva(null)}
+        />
+      )}
     </>
   );
 }
