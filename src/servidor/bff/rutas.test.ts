@@ -4,11 +4,12 @@ import { NextRequest } from 'next/server';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reiniciarLimites } from '@/servidor/seguridad/limite';
 import { abrirSesion, COOKIE_SESION, sellarSesion, type DatosSesion } from '@/servidor/sesion/cookies';
+import { saludSpring } from '../../../pruebas/spring';
 import { atenderRuta, RUTAS_BFF } from './rutas';
 
 const SPRING = 'https://spring.prueba';
 const AHORA = new Date('2026-12-05T12:00:00Z').getTime();
-const servidor = setupServer();
+const servidor = setupServer(saludSpring(SPRING));
 const llamadas: { ruta: string; metodo: string; cuerpo: string; jwt: string | null }[] = [];
 
 function spring(ruta: string, status: number, cuerpo: JsonBodyType, metodo: 'post' | 'patch' = 'post') {

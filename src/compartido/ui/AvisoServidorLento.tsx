@@ -14,7 +14,7 @@ export function AvisoServidorLento() {
       {lento && (
         <p className={estilos.ficha}>
           <span className={estilos.giro} aria-hidden="true" />
-          Despertando el servidor, puede tardar hasta un minuto.
+          Despertando el servidor, puede tardar hasta 3 minutos.
         </p>
       )}
     </div>

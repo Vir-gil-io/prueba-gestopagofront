@@ -41,7 +41,7 @@ describe('AvisoServidorLento', () => {
     expect(screen.queryByText(/Despertando el servidor/)).not.toBeInTheDocument();
     await avanzar(200);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Despertando el servidor, puede tardar hasta un minuto.');
+    expect(screen.getByRole('status')).toHaveTextContent('Despertando el servidor, puede tardar hasta 3 minutos.');
     await avanzar(30_000);
     expect(screen.queryByText(/Despertando el servidor/)).not.toBeInTheDocument();
   });
