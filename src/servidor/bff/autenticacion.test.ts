@@ -12,6 +12,7 @@ import {
   sellarSesion,
   type DatosSesion,
 } from '@/servidor/sesion/cookies';
+import { saludSpring } from '../../../pruebas/spring';
 import {
   cerrar,
   consultarSesion,
@@ -26,7 +27,7 @@ const SPRING = 'https://spring.prueba';
 const AHORA = new Date('2026-12-05T12:00:00Z').getTime();
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.firma-secreta';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const servidor = setupServer();
+const servidor = setupServer(saludSpring(SPRING));
 const llamadas: { ruta: string; cuerpo: unknown; jwt: string | null }[] = [];
 
 const sesionSpring = {

@@ -4,10 +4,19 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { z } from 'zod';
 import { esquemaPago } from '@/compartido/contrato/pagos';
 import { esquemaSesion } from '@/compartido/contrato/comun';
-import { llamarSpring, TIEMPO_SPRING_MS } from './spring';
+import { saludSpring } from '../../../pruebas/spring';
+import {
+  despertarSpring,
+  INTENTOS_DESPERTAR,
+  llamarSpring,
+  olvidarDespertar,
+  PAUSA_DESPERTAR_MS,
+  TIEMPO_DESPERTAR_MS,
+  TIEMPO_SPRING_MS,
+} from './spring';
 
 const SPRING = 'https://spring.prueba';
-const servidor = setupServer();
+const servidor = setupServer(saludSpring(SPRING));
 
 const pagoAplicado = {
   id: 7,
@@ -202,5 +211,224 @@ describe('llamarSpring', () => {
     const resultado = await llamarSpring('/prueba', { esquema: z.null(), idPeticion: 'p1' });
 
     expect(resultado).toMatchObject({ ok: false, status: 429, reintentarEnSegundos: 42 });
+  });
+});
+
+/**
+ * Render gratuito duerme Spring tras 15 min sin tráfico y tarda hasta 3 min en despertarlo. Antes de llamarlo, el BFF
+ * consulta la salud (con reintentos) con su propia espera; así la llamada real conserva sus 60 s.
+ */
+describe('despertar Spring', () => {
+  const SALUD = `${SPRING}/actuator/health`;
+  let llamadas: string[];
+
+  function salud(respuesta: () => Response | Promise<Response> = () => HttpResponse.json({ status: 'UP' })) {
+    servidor.use(
+      http.get(SALUD, () => {
+        llamadas.push('GET /actuator/health');
+        return respuesta();
+      }),
+    );
+  }
+
+  function prueba(status = 200, cuerpo: object = { codigo: 0, mensaje: 'ok', datos: null }) {
+    servidor.use(
+      http.post(`${SPRING}/prueba`, () => {
+        llamadas.push('POST /prueba');
+        return HttpResponse.json(cuerpo, { status });
+      }),
+    );
+  }
+
+  const llamar = () => llamarSpring('/prueba', { esquema: z.null(), idPeticion: 'p1' });
+  const vecesSalud = () => llamadas.filter((llamada) => llamada === 'GET /actuator/health').length;
+
+  beforeEach(() => {
+    llamadas = [];
+    olvidarDespertar();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('antesDeLaPrimeraLlamadaConsultaLaSalud', async () => {
+    salud();
+    prueba();
+
+    const resultado = await llamar();
+
+    expect(resultado.ok).toBe(true);
+    expect(llamadas).toEqual(['GET /actuator/health', 'POST /prueba']);
+  });
+
+  it('cadaIntentoDeSaludEsperaUnMinutoYLaLlamadaConservaSusSesenta', async () => {
+    const espia = vi.spyOn(AbortSignal, 'timeout');
+    salud();
+    prueba();
+
+    await llamar();
+
+    expect(TIEMPO_DESPERTAR_MS).toBe(60_000);
+    expect(espia.mock.calls).toEqual([[60_000], [60_000]]);
+  });
+
+  it('conRespuestaDeHaceMenosDeDiezMinutosNoVuelveAConsultar', async () => {
+    salud();
+    prueba();
+
+    await llamar();
+    vi.setSystemTime(new Date('2026-12-09T12:09:59Z'));
+    await llamar();
+
+    expect(vecesSalud()).toBe(1);
+  });
+
+  it('pasadosDiezMinutosVuelveAConsultar', async () => {
+    salud();
+    prueba();
+
+    await llamar();
+    vi.setSystemTime(new Date('2026-12-09T12:10:00Z'));
+    await llamar();
+
+    expect(llamadas).toEqual(['GET /actuator/health', 'POST /prueba', 'GET /actuator/health', 'POST /prueba']);
+  });
+
+  it('cadaRespuestaDeSpringRenuevaElPlazoAunqueSeaUnError', async () => {
+    salud();
+    prueba();
+    await llamar();
+
+    vi.setSystemTime(new Date('2026-12-09T12:06:00Z'));
+    prueba(422, { codigo: 1, mensaje: 'Datos inválidos', tipo: 'DATOS_INVALIDOS' });
+    await llamar();
+
+    vi.setSystemTime(new Date('2026-12-09T12:12:00Z'));
+    prueba();
+    await llamar();
+
+    expect(vecesSalud()).toBe(1);
+  });
+
+  it('llamadasSimultaneasCompartenUnaSolaConsulta', async () => {
+    salud(async () => {
+      await delay(50);
+      return HttpResponse.json({ status: 'UP' });
+    });
+    prueba();
+
+    await Promise.all([llamar(), llamar(), llamar()]);
+
+    expect(vecesSalud()).toBe(1);
+    expect(llamadas.filter((llamada) => llamada === 'POST /prueba')).toHaveLength(3);
+  });
+
+  /** Cada intento de salud vence a los 20 ms en lugar de un minuto. */
+  function intentosCortos() {
+    const original = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => original(ms === TIEMPO_DESPERTAR_MS ? 20 : ms));
+  }
+
+  const lenta = async () => {
+    await delay(200);
+    return HttpResponse.json({ status: 'UP' });
+  };
+
+  it('siLaSaludNoRespondeATiempoLaReintentaHastaQueDespierta', async () => {
+    // Render retiene la petición mientras arranca; un intento puede vencer antes de que Spring conteste.
+    intentosCortos();
+    let intentos = 0;
+    salud(() => {
+      intentos += 1;
+      return intentos < 3 ? lenta() : HttpResponse.json({ status: 'UP' });
+    });
+    prueba();
+
+    const resultado = await llamar();
+
+    expect(resultado.ok).toBe(true);
+    expect(llamadas).toEqual(['GET /actuator/health', 'GET /actuator/health', 'GET /actuator/health', 'POST /prueba']);
+  });
+
+  it('trasCuatroIntentosSinRespuestaNoLoLlamaYDevuelve504', async () => {
+    intentosCortos();
+    salud(lenta);
+    prueba();
+
+    const resultado = await llamar();
+
+    expect(resultado).toEqual({
+      ok: false,
+      status: 504,
+      error: { tipo: 'BFF_TIEMPO_AGOTADO', mensaje: 'El servidor tardó demasiado en responder.', errores: [] },
+    });
+    expect(INTENTOS_DESPERTAR).toBe(4);
+    expect(llamadas).toEqual(Array(INTENTOS_DESPERTAR).fill('GET /actuator/health'));
+  });
+
+  it('sinConexionFallaEnSeguidaSinReintentarYDevuelve502', async () => {
+    // El proxy de Render acepta la conexión aunque la API duerma: un error de conexión es falta de red.
+    salud(() => HttpResponse.error());
+    prueba();
+
+    const resultado = await llamar();
+
+    expect(resultado).toMatchObject({ ok: false, status: 502, error: { tipo: 'BFF_SIN_CONEXION' } });
+    expect(llamadas).toEqual(['GET /actuator/health']);
+  });
+
+  const paginaRender = () =>
+    new HttpResponse('<html>Service Unavailable</html>', { status: 503, headers: { 'Content-Type': 'text/html' } });
+
+  it('laPaginaDeErrorDeRenderSeReintentaTrasUnaPausa', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    let intentos = 0;
+    salud(() => {
+      intentos += 1;
+      return intentos === 1 ? paginaRender() : HttpResponse.json({ status: 'UP' });
+    });
+    prueba();
+
+    const pendiente = llamar();
+    await vi.advanceTimersByTimeAsync(PAUSA_DESPERTAR_MS - 1);
+    expect(llamadas).toEqual(['GET /actuator/health']);
+    await vi.advanceTimersByTimeAsync(1);
+    const resultado = await pendiente;
+
+    expect(resultado.ok).toBe(true);
+    expect(llamadas).toEqual(['GET /actuator/health', 'GET /actuator/health', 'POST /prueba']);
+  });
+
+  it('siRenderSigueSinDespertarTrasCuatroIntentosDevuelve502', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    salud(paginaRender);
+    prueba();
+
+    const pendiente = llamar();
+    await vi.advanceTimersByTimeAsync(PAUSA_DESPERTAR_MS * INTENTOS_DESPERTAR);
+    const resultado = await pendiente;
+
+    expect(resultado).toMatchObject({ ok: false, status: 502, error: { tipo: 'BFF_RESPUESTA_INVALIDA' } });
+    expect(llamadas).toEqual(Array(INTENTOS_DESPERTAR).fill('GET /actuator/health'));
+  });
+
+  it('unaSaludCaidaDeSpringCuentaComoDespierto', async () => {
+    // Spring contesta 503 con JSON si una dependencia está caída: el servidor sí despertó.
+    salud(() => HttpResponse.json({ status: 'DOWN' }, { status: 503 }));
+    prueba();
+
+    const resultado = await llamar();
+
+    expect(resultado.ok).toBe(true);
+    expect(llamadas).toEqual(['GET /actuator/health', 'POST /prueba']);
+  });
+
+  it('despertarSpringSoloConsultaLaSalud', async () => {
+    salud();
+
+    const resultado = await despertarSpring('p1');
+
+    expect(resultado).toEqual({ ok: true });
+    expect(llamadas).toEqual(['GET /actuator/health']);
   });
 });

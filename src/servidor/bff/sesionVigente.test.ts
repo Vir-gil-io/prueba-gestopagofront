@@ -4,12 +4,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { responderError } from '@/servidor/seguridad/respuestas';
 import { abrirSesion, COOKIE_SESION, sellarSesion, type DatosSesion } from '@/servidor/sesion/cookies';
+import { saludSpring } from '../../../pruebas/spring';
 import type { ResultadoSpring } from './spring';
 import { aplicarCookie, conSesion, MARGEN_RENOVACION_MS, type SesionAtendida } from './sesionVigente';
 
 const SPRING = 'https://spring.prueba';
 const AHORA = new Date('2026-12-05T12:00:00Z').getTime();
-const servidor = setupServer();
+const servidor = setupServer(saludSpring(SPRING));
 let renovaciones = 0;
 
 function datosSesion(cambios: Partial<DatosSesion> = {}): DatosSesion {
