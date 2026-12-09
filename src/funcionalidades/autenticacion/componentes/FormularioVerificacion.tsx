@@ -61,7 +61,9 @@ function Verificacion({ estado }: { estado: EstadoVerificacion }) {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(esquemaCodigo(metodo)),
-    mode: 'onTouched',
+    // Solo al verificar: un error al salir del campo empuja la casilla y el botón a mitad del clic, y el clic se pierde
+    // (visto en el navegador).
+    mode: 'onSubmit',
     reValidateMode: 'onChange',
     defaultValues: { codigo: '' },
   });

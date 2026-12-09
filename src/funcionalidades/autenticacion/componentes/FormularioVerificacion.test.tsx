@@ -284,6 +284,23 @@ describe('FormularioVerificacion', () => {
     expect(bff.llamadasA('/api/auth/segundo-factor')[0]?.cuerpo).toMatchObject({ recordarDispositivo: false });
   });
 
+  // Visto en el navegador: el error al salir del código vacío aparecía entre el mousedown y el mouseup del clic en
+  // la casilla, la empujaba hacia abajo y el clic se perdía. El código vacío solo se marca al verificar.
+  it('salirDelCodigoVacioNoMarcaErrorYLaCasillaSeDesmarcaAlPrimerClic', async () => {
+    guardarDesafio(['TOTP']);
+    const bff = simularBff({ '/api/auth/segundo-factor': () => exito(ACCESO_CLIENTE) });
+    const { usuario } = pintar();
+
+    await usuario.click(await screen.findByRole('textbox', { name: /código/i }));
+    await usuario.click(screen.getByRole('checkbox', { name: CASILLA }));
+
+    expect(screen.queryByText('Escribe el código.')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: CASILLA })).not.toBeChecked();
+    await usuario.click(screen.getByRole('button', { name: 'Verificar' }));
+    expect(await screen.findByText('Escribe el código.')).toBeInTheDocument();
+    expect(bff.llamadasA('/api/auth/segundo-factor')).toHaveLength(0);
+  });
+
   it('desafioBloqueadoRegresaAIngresar', async () => {
     guardarDesafio(['TOTP']);
     simularBff({
