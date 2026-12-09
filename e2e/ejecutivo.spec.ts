@@ -1,5 +1,5 @@
 import type { Page, TestInfo } from '@playwright/test';
-import { expect, test } from './soporte/prueba';
+import { expect, ipAleatoria, test } from './soporte/prueba';
 import { registrarCliente } from './soporte/api';
 import { EJECUTIVO } from './soporte/entorno';
 import { anchoDelDocumento, ingresar, vigilarCsp } from './soporte/ui';
@@ -56,6 +56,53 @@ test('ejecutivoAbonaSaldoConConfirmacion', async ({ page }, testInfo) => {
   await expect(page).toHaveURL(/\/ejecutivo\/abonos$/);
   await expect(page.getByRole('table', { name: 'Abonos realizados' })).toContainText('$250.00');
   await capturar(page, testInfo, 'abonos');
+
+  expect(violacionesCsp()).toEqual([]);
+});
+
+test('ejecutivoDaDeBajaAlClienteSinBorrarlo', async ({ page, browser }, testInfo) => {
+  const violacionesCsp = vigilarCsp(page);
+  const cliente = await registrarCliente();
+  await ingresar(page, EJECUTIVO.correo, EJECUTIVO.password, { reemplazar: 'si-hay-otra' });
+  await expect(page).toHaveURL(/\/ejecutivo\/clientes$/);
+  const tabla = page.getByRole('table', { name: 'Clientes' });
+  const buscar = async () => {
+    await page.getByLabel('Buscar por').selectOption('correo');
+    await page.getByLabel('Correo', { exact: true }).fill(cliente.correo);
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(tabla.getByRole('row')).toHaveCount(2);
+  };
+  await buscar();
+  await tabla.getByRole('link', { name: /^Ver/ }).click();
+  await expect(page).toHaveURL(/\/ejecutivo\/clientes\/\d+$/);
+
+  await page.getByRole('button', { name: 'Dar de baja' }).click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toContainText('Sus datos, cuentas y movimientos se conservan.');
+  await capturar(page, testInfo, 'baja-confirmacion');
+  await dialogo.getByRole('button', { name: 'Dar de baja' }).click();
+
+  await expect(page.getByText(/^Dimos de baja a .+\. Su información y su historial se conservan\.$/)).toBeVisible();
+  await expect(page.getByText('Fecha de baja')).toBeVisible();
+  await expect(page.getByText('Esta cuenta está inactiva; no se le puede abonar.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dar de baja' })).toHaveCount(0);
+  await capturar(page, testInfo, 'baja-hecha');
+
+  // No se borró: sigue en la búsqueda, marcado como dado de baja.
+  await page.getByRole('link', { name: 'Volver a clientes' }).click();
+  await buscar();
+  await expect(tabla).toContainText('Dado de baja');
+
+  // Y ya no puede entrar: Spring rechaza al usuario inactivo antes del segundo factor.
+  const contexto = await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-For': ipAleatoria() } });
+  const delCliente = await contexto.newPage();
+  await delCliente.goto('/ingresar');
+  await delCliente.getByLabel('Correo', { exact: true }).fill(cliente.correo);
+  await delCliente.getByLabel('Contraseña', { exact: true }).fill(cliente.password);
+  await delCliente.getByRole('button', { name: 'Ingresar' }).click();
+  await expect(delCliente.getByRole('alert').filter({ hasText: 'El usuario está inactivo' })).toBeVisible();
+  await expect(delCliente).toHaveURL(/\/ingresar$/);
+  await contexto.close();
 
   expect(violacionesCsp()).toEqual([]);
 });

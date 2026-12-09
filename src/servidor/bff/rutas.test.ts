@@ -9,12 +9,12 @@ import { atenderRuta, RUTAS_BFF } from './rutas';
 const SPRING = 'https://spring.prueba';
 const AHORA = new Date('2026-12-05T12:00:00Z').getTime();
 const servidor = setupServer();
-const llamadas: { ruta: string; cuerpo: string; jwt: string | null }[] = [];
+const llamadas: { ruta: string; metodo: string; cuerpo: string; jwt: string | null }[] = [];
 
-function spring(ruta: string, status: number, cuerpo: JsonBodyType) {
+function spring(ruta: string, status: number, cuerpo: JsonBodyType, metodo: 'post' | 'patch' = 'post') {
   servidor.use(
-    http.post(`${SPRING}${ruta}`, async ({ request }) => {
-      llamadas.push({ ruta, cuerpo: await request.text(), jwt: request.headers.get('authorization') });
+    http[metodo](`${SPRING}${ruta}`, async ({ request }) => {
+      llamadas.push({ ruta, metodo: request.method, cuerpo: await request.text(), jwt: request.headers.get('authorization') });
       return HttpResponse.json(cuerpo, { status });
     }),
   );
@@ -272,6 +272,53 @@ describe('atenderRuta', () => {
 
     expect(res.status).toBe(502);
     expect(await res.json()).toMatchObject({ tipo: 'BFF_RESPUESTA_INVALIDA' });
+  });
+
+  it('bajaDeClienteEnviaPatchConActivoFalse', async () => {
+    const dadoDeBaja = {
+      id: 7,
+      datosPersonales: {
+        nombre: 'JUAN',
+        apellidoPaterno: 'PEREZ',
+        fechaNacimiento: '1990-05-15',
+        curp: 'PELJ900515HDFRPN07',
+        rfc: 'PELJ900515AB1',
+        sexo: 'H',
+      },
+      contacto: { correo: 'juan.perez@example.com', telefonoMovil: '5512345678' },
+      activo: false,
+      fechaRegistro: '2026-11-01T16:00:00Z',
+      fechaBaja: '2026-12-05T12:00:00Z',
+    };
+    spring('/clientes', 200, { codigo: 0, mensaje: 'Cliente actualizado', datos: dadoDeBaja }, 'patch');
+
+    const res = await atenderRuta(
+      peticion('/clientes/baja', { cookie: await cookieSesion('EJECUTIVO'), cuerpo: '{"id":7}' }),
+      segmentos('/clientes/baja'),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id: 7, activo: false, fechaBaja: '2026-12-05T12:00:00Z' });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0]?.metodo).toBe('PATCH');
+    expect(llamadas[0]?.jwt).toBe('Bearer jwt.de.prueba');
+    expect(JSON.parse(llamadas[0]?.cuerpo ?? '')).toEqual({ id: 7, activo: false });
+  });
+
+  it('bajaDeClienteSoloAceptaElIdYSoloAlEjecutivo', async () => {
+    const ejecutivo = await cookieSesion('EJECUTIVO');
+    for (const cuerpo of ['{}', '{"id":"7"}', '{"id":0}', '{"id":7.5}', '{"id":7,"activo":true}', '{"id":7,"nombre":"OTRO"}']) {
+      const res = await atenderRuta(peticion('/clientes/baja', { cookie: ejecutivo, cuerpo }), segmentos('/clientes/baja'));
+      expect(res.status, cuerpo).toBe(400);
+      expect(await res.json()).toMatchObject({ tipo: 'CUERPO_INVALIDO' });
+    }
+    const comoCliente = await atenderRuta(
+      peticion('/clientes/baja', { cookie: await cookieSesion('CLIENTE'), cuerpo: '{"id":7}' }),
+      segmentos('/clientes/baja'),
+    );
+
+    expect(comoCliente.status).toBe(403);
+    expect(llamadas).toHaveLength(0);
   });
 
   it('todasLasRutasExigenOrigenPropio', async () => {

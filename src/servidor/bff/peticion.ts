@@ -1,5 +1,6 @@
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
+import type { z } from 'zod';
 import type { ErrorApiCuerpo } from '@/compartido/contrato/comun';
 import { limitarPorIp } from '@/servidor/seguridad/limite';
 import { verificarOrigen } from '@/servidor/seguridad/origen';
@@ -54,6 +55,21 @@ export async function leerCuerpo(req: NextRequest): Promise<Record<string, unkno
     // Se responde abajo.
   }
   return responderError(400, CUERPO_INVALIDO);
+}
+
+/**
+ * Para las rutas que solo aceptan una forma exacta: devuelve el cuerpo ya transformado por el esquema o el 400.
+ * Sin esquema, el cuerpo pasa tal cual y Spring valida.
+ */
+export function prepararCuerpo(
+  cuerpo: Record<string, unknown>,
+  esquema: z.ZodType<Record<string, unknown>> | undefined,
+): Record<string, unknown> | NextResponse {
+  if (!esquema) {
+    return cuerpo;
+  }
+  const resultado = esquema.safeParse(cuerpo);
+  return resultado.success ? resultado.data : responderError(400, CUERPO_INVALIDO);
 }
 
 /** Éxito hacia el navegador: los datos tal cual, sin el sobre de Spring. `null` se responde como {}. */

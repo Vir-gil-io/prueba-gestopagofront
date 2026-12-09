@@ -10,7 +10,7 @@ import { esquemaPago } from '@/compartido/contrato/pagos';
 import { esquemaCodigosRecuperacion, esquemaEnrolamientoTotp } from '@/compartido/contrato/seguridad';
 import { responderError } from '@/servidor/seguridad/respuestas';
 import { sellarSesion, type DatosSesion } from '@/servidor/sesion/cookies';
-import { leerCuerpo, nuevoIdPeticion, responderDatos, responderFallo, revisarPeticion } from './peticion';
+import { leerCuerpo, nuevoIdPeticion, prepararCuerpo, responderDatos, responderFallo, revisarPeticion } from './peticion';
 import { aplicarCookie, conSesion, type Acceso, type CambioCookie } from './sesionVigente';
 import { llamarSpring, type ResultadoSpring } from './spring';
 
@@ -19,11 +19,20 @@ interface RutaBff {
   acceso: Acceso;
   esquema: z.ZodType;
   tiempoMs?: number;
+  metodo?: 'PATCH';
+  /** Forma exacta del cuerpo del navegador; lo que no cumple responde 400 sin llamar a Spring. */
+  entrada?: z.ZodType<Record<string, unknown>>;
   transformar?: (datos: unknown) => Promise<unknown>;
   alExito?: (s: DatosSesion) => Partial<DatosSesion>;
 }
 
 const sinDatos = z.unknown();
+
+/** El navegador manda solo el id; `activo: false` lo pone el BFF, así esta ruta no sirve para editar otros datos. */
+const entradaBaja = z
+  .object({ id: z.number().int().positive().max(2_147_483_647) })
+  .strict()
+  .transform(({ id }) => ({ id, activo: false }));
 
 function ruta(spring: string, acceso: Acceso, esquema: z.ZodType, extra: Partial<RutaBff> = {}): RutaBff {
   return { spring, acceso, esquema, ...extra };
@@ -42,6 +51,8 @@ export const RUTAS_BFF: Readonly<Record<string, RutaBff>> = Object.freeze({
   // El registro no devuelve la cuenta ni el usuario al navegador: solo que quedó listo.
   '/clientes': ruta('/clientes', 'PUBLICA', sinDatos, { transformar: async () => ({ listo: true }) }),
   '/clientes/consulta': ruta('/clientes/consulta', 'SESION', esquemaPagina(esquemaCliente)),
+  // Baja lógica: Spring inactiva al usuario y sus cuentas activas y cierra su sesión; nada se borra.
+  '/clientes/baja': ruta('/clientes', 'EJECUTIVO', esquemaCliente, { metodo: 'PATCH', entrada: entradaBaja }),
   '/cuentas/consulta': ruta('/cuentas/consulta', 'SESION', esquemaPagina(esquemaCuenta)),
   '/cuentas/movimientos/consulta': ruta('/cuentas/movimientos/consulta', 'SESION', esquemaPagina(esquemaMovimiento)),
   '/cuentas/abonos': ruta('/cuentas/abonos', 'EJECUTIVO', esquemaMovimiento),
@@ -81,7 +92,10 @@ async function responderResultado(
   return aplicarCookie(responderDatos(datos, resultado.status), cookie);
 }
 
-/** Atiende /api/<ruta> según la lista blanca. El cuerpo llega a Spring tal cual: Spring valida y autoriza. */
+/**
+ * Atiende /api/<ruta> según la lista blanca. El cuerpo llega a Spring tal cual, salvo en las rutas con `entrada`:
+ * Spring valida y autoriza.
+ */
 export async function atenderRuta(req: NextRequest, segmentos: string[]): Promise<NextResponse> {
   const clave = `/${segmentos.join('/')}`;
   const rechazo = revisarPeticion(req, clave.startsWith('/auth/'));
@@ -92,12 +106,19 @@ export async function atenderRuta(req: NextRequest, segmentos: string[]): Promis
   if (!definicion) {
     return responderError(404, NO_ENCONTRADA);
   }
-  const cuerpo = await leerCuerpo(req);
+  const leido = await leerCuerpo(req);
+  const cuerpo = leido instanceof NextResponse ? leido : prepararCuerpo(leido, definicion.entrada);
   if (cuerpo instanceof NextResponse) {
     return cuerpo;
   }
   const idPeticion = nuevoIdPeticion();
-  const opciones = { cuerpo, esquema: definicion.esquema, tiempoMs: definicion.tiempoMs, idPeticion };
+  const opciones = {
+    cuerpo,
+    esquema: definicion.esquema,
+    tiempoMs: definicion.tiempoMs,
+    idPeticion,
+    ...(definicion.metodo ? { metodo: definicion.metodo } : {}),
+  };
 
   if (definicion.acceso === 'PUBLICA') {
     // Una ruta pública nunca envía el JWT, aunque haya sesión.

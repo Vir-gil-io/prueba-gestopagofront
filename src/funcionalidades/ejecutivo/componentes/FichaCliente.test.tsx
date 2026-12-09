@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { exito, simularBff } from '../../../../pruebas/bff';
+import { exito, fallo, simularBff } from '../../../../pruebas/bff';
 import { crearEnvoltorio } from '../../../../pruebas/consultas';
 import { cliente, cuenta, movimiento, pagina } from '../../../../pruebas/ejecutivo';
 import { FichaCliente } from './FichaCliente';
@@ -12,6 +12,7 @@ const RUTAS = {
   movimientos: '/api/cuentas/movimientos/consulta',
   abonos: '/api/cuentas/abonos',
   reinicio: '/api/usuarios/segundo-factor/reinicio',
+  baja: '/api/clientes/baja',
 } as const;
 
 function pintar() {
@@ -124,5 +125,66 @@ describe('FichaCliente', () => {
 
     expect(await screen.findByText('Reiniciamos el segundo factor de Juan Perez Lopez.')).toBeInTheDocument();
     expect(bff.llamadasA(RUTAS.reinicio)[0]?.cuerpo).toEqual({ clienteId: 7 });
+  });
+
+  it('darDeBajaPideConfirmacionYConservaAlCliente', async () => {
+    const estado = { cliente: cliente() };
+    const bff = simularBff({
+      [RUTAS.cliente]: () => exito(pagina([estado.cliente])),
+      [RUTAS.cuentas]: () => exito(pagina([cuenta({ estatus: estado.cliente.activo ? 'ACTIVA' : 'INACTIVA' })])),
+      [RUTAS.movimientos]: () => exito(pagina([])),
+      [RUTAS.baja]: () => {
+        estado.cliente = cliente({ activo: false, fechaBaja: '2026-12-05T18:30:00Z' });
+        return exito(estado.cliente);
+      },
+    });
+    const usuario = pintar();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Dar de baja' }));
+    const dialogo = screen.getByRole('dialog', { name: '¿Dar de baja a Juan Perez Lopez?' });
+    expect(dialogo).toHaveTextContent(
+      'Se cerrará su sesión, ya no podrá entrar y sus cuentas activas quedarán inactivas. Sus datos, cuentas y movimientos se conservan.',
+    );
+    expect(bff.llamadasA(RUTAS.baja)).toHaveLength(0);
+
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Dar de baja' }));
+
+    const confirmacion = await screen.findByText('Dimos de baja a Juan Perez Lopez. Su información y su historial se conservan.');
+    expect(confirmacion.closest('[role="status"]')).toHaveFocus();
+    expect(bff.llamadasA(RUTAS.baja)[0]?.cuerpo).toEqual({ id: 7 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Juan Perez Lopez' })).toBeInTheDocument();
+    expect(screen.getAllByText('Dado de baja').length).toBeGreaterThan(0);
+    expect(screen.getByText('Fecha de baja')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dar de baja' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Esta cuenta está inactiva; no se le puede abonar.')).toBeInTheDocument();
+  });
+
+  it('bajaFallidaMuestraElMotivoYNoCierraElDialogo', async () => {
+    simularBff({
+      [RUTAS.cliente]: () => exito(pagina([cliente()])),
+      [RUTAS.cuentas]: () => exito(pagina([])),
+      [RUTAS.baja]: () => fallo(404, 'CLIENTE_NO_ENCONTRADO', 'No existe el cliente con id 7.'),
+    });
+    const usuario = pintar();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Dar de baja' }));
+    const dialogo = screen.getByRole('dialog', { name: '¿Dar de baja a Juan Perez Lopez?' });
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Dar de baja' }));
+
+    expect(await within(dialogo).findByText('No existe el cliente con id 7.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '¿Dar de baja a Juan Perez Lopez?' })).toBeInTheDocument();
+  });
+
+  it('clienteDadoDeBajaNoOfreceLaBaja', async () => {
+    simularBff({
+      [RUTAS.cliente]: () => exito(pagina([cliente({ activo: false, fechaBaja: '2026-12-01T16:00:00Z' })])),
+      [RUTAS.cuentas]: () => exito(pagina([])),
+    });
+    pintar();
+
+    expect(await screen.findByText('Este cliente está dado de baja: sus cuentas están inactivas y no se les puede abonar.')).toBeInTheDocument();
+    expect(screen.getByText('Fecha de baja')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dar de baja' })).not.toBeInTheDocument();
   });
 });
