@@ -14,7 +14,7 @@ import { useCliente } from '../hooks/useCliente';
 import { CuentasCliente } from './CuentasCliente';
 import { Estatus } from './Estatus';
 import { nombreCompleto } from './formato';
-import { BajaCliente } from './BajaCliente';
+import { EstatusCliente } from './EstatusCliente';
 import { ReinicioSegundoFactor } from './ReinicioSegundoFactor';
 import estilos from './Ejecutivo.module.css';
 import { Correo } from '@/compartido/ui/Correo';
@@ -22,7 +22,7 @@ import { Correo } from '@/compartido/ui/Correo';
 function Ficha({ cliente }: { cliente: Cliente }) {
   const idCuentas = useId();
   const idSegundoFactor = useId();
-  const idBaja = useId();
+  const idEstatus = useId();
   const nombre = nombreCompleto(cliente);
   const { datosPersonales, contacto } = cliente;
   return (
@@ -76,17 +76,17 @@ function Ficha({ cliente }: { cliente: Cliente }) {
         </h2>
         <ReinicioSegundoFactor clienteId={cliente.id} nombre={nombre} />
       </section>
-      <section className={estilos.seccion} aria-labelledby={idBaja}>
-        <h2 id={idBaja} className={estilos.tituloSeccion}>
-          Baja del cliente
+      <section className={estilos.seccion} aria-labelledby={idEstatus}>
+        <h2 id={idEstatus} className={estilos.tituloSeccion}>
+          Baja y reactivación
         </h2>
-        <BajaCliente clienteId={cliente.id} nombre={nombre} activo={cliente.activo} />
+        <EstatusCliente clienteId={cliente.id} nombre={nombre} activo={cliente.activo} />
       </section>
     </>
   );
 }
 
-/** /ejecutivo/clientes/[id]: datos del cliente, sus cuentas con movimientos y abono, el reinicio del 2FA y la baja. */
+/** /ejecutivo/clientes/[id]: datos del cliente, sus cuentas con movimientos y abono, el reinicio del 2FA, la baja y la reactivación. */
 export function FichaCliente({ idCliente }: { idCliente: number }) {
   const consulta = useCliente(idCliente);
 
