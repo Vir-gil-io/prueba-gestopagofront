@@ -224,7 +224,7 @@ describe('FormularioRegistro', () => {
 
     await usuario.type(screen.getByLabelText('Teléfono celular'), '5512345678');
 
-    expect(screen.getByLabelText('Teléfono celular')).toHaveValue('55 1234 5678');
+    expect(screen.getByLabelText('Teléfono celular')).toHaveValue('551 234 5678');
   });
 
   it('codigoPostalLlenaEstadoMunicipioYColonias', async () => {

@@ -12,7 +12,7 @@ describe('filasComprobante', () => {
     expect(valorDe(filasComprobante(conReferencia, { referenciaCompleta: false }), 'Referencia')).toBe('•••• ABCD');
     expect(valorDe(filasComprobante(conReferencia, { referenciaCompleta: true }), 'Referencia')).toBe('0123456789ABCD');
     expect(valorDe(filasComprobante(pago(), { referenciaCompleta: false }), 'Teléfono')).toBe('•••• 5678');
-    expect(valorDe(filasComprobante(pago(), { referenciaCompleta: true }), 'Teléfono')).toBe('55 1234 5678');
+    expect(valorDe(filasComprobante(pago(), { referenciaCompleta: true }), 'Teléfono')).toBe('551 234 5678');
   });
 
   it('muestraImportesAutorizacionFolioYCuentaEnmascarada', () => {

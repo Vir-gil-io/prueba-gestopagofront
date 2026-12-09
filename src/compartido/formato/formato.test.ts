@@ -43,18 +43,19 @@ describe('enmascarar', () => {
 
 describe('telefono', () => {
   it('agrupaDiezDigitos', () => {
-    expect(formatearTelefono('5512345678')).toBe('55 1234 5678');
+    expect(formatearTelefono('5512345678')).toBe('551 234 5678');
     expect(formatearTelefono('12345')).toBe('12345');
   });
 });
 
 describe('agruparTelefono', () => {
-  it('agrupaMientrasSeEscribe', () => {
+  it('agrupaTresTresCuatroMientrasSeEscribe', () => {
     expect(agruparTelefono('55')).toBe('55');
-    expect(agruparTelefono('551')).toBe('55 1');
-    expect(agruparTelefono('551234')).toBe('55 1234');
-    expect(agruparTelefono('5512345')).toBe('55 1234 5');
-    expect(agruparTelefono('5512345678')).toBe('55 1234 5678');
+    expect(agruparTelefono('551')).toBe('551');
+    expect(agruparTelefono('5512')).toBe('551 2');
+    expect(agruparTelefono('551234')).toBe('551 234');
+    expect(agruparTelefono('5512345')).toBe('551 234 5');
+    expect(agruparTelefono('5512345678')).toBe('551 234 5678');
   });
 });
 

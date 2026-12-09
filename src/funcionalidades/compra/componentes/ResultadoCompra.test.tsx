@@ -46,7 +46,7 @@ describe('ResultadoCompra', () => {
     expect(sello()).toHaveTextContent('APLICADA');
     expect(screen.getByText(`Te enviamos el comprobante a ${CORREO}`)).toBeInTheDocument();
     const comprobante = screen.getByRole('article', { name: 'Comprobante de pago' });
-    expect(within(comprobante).getByText('55 1234 5678')).toBeInTheDocument();
+    expect(within(comprobante).getByText('551 234 5678')).toBeInTheDocument();
     expect(within(comprobante).getByText('AUT889120')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver historial' })).toHaveAttribute('href', '/historial');
     expect(screen.getByRole('link', { name: 'Hacer otra compra' })).toHaveAttribute('href', '/catalogo');
