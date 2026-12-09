@@ -74,6 +74,16 @@ export function darDeBajaCliente(id: number) {
   return pedir<Cliente>('/api/clientes/baja', { id });
 }
 
+/** Devuelve al cliente y a su usuario (misma contraseña); sus cuentas siguen inactivas hasta reactivarlas. */
+export function reactivarCliente(id: number) {
+  return pedir<Cliente>('/api/clientes/reactivacion', { id });
+}
+
+/** Pone la cuenta en ACTIVA; Spring lo rechaza si el cliente sigue dado de baja. */
+export function reactivarCuenta(numeroCuenta: string) {
+  return pedir<Cuenta>('/api/cuentas/reactivacion', { numeroCuenta });
+}
+
 /** Quita la app autenticadora y los códigos de recuperación del cliente y cierra su sesión. */
 export function reiniciarSegundoFactor(clienteId: number) {
   return pedir<Record<string, never>>('/api/usuarios/segundo-factor/reinicio', { clienteId });

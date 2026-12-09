@@ -28,11 +28,17 @@ interface RutaBff {
 
 const sinDatos = z.unknown();
 
-/** El navegador manda solo el id; `activo: false` lo pone el BFF, así esta ruta no sirve para editar otros datos. */
-const entradaBaja = z
-  .object({ id: z.number().int().positive().max(2_147_483_647) })
+/**
+ * Baja y reactivación: el navegador manda solo el identificador y el BFF pone el estatus, así estas rutas no sirven
+ * para editar otros datos.
+ */
+const idCliente = z.object({ id: z.number().int().positive().max(2_147_483_647) }).strict();
+const entradaBaja = idCliente.transform(({ id }) => ({ id, activo: false }));
+const entradaReactivacion = idCliente.transform(({ id }) => ({ id, activo: true }));
+const entradaReactivacionCuenta = z
+  .object({ numeroCuenta: z.string().regex(/^\d{10}$/) })
   .strict()
-  .transform(({ id }) => ({ id, activo: false }));
+  .transform(({ numeroCuenta }) => ({ numeroCuenta, estatus: 'ACTIVA' }));
 
 function ruta(spring: string, acceso: Acceso, esquema: z.ZodType, extra: Partial<RutaBff> = {}): RutaBff {
   return { spring, acceso, esquema, ...extra };
@@ -53,9 +59,12 @@ export const RUTAS_BFF: Readonly<Record<string, RutaBff>> = Object.freeze({
   '/clientes/consulta': ruta('/clientes/consulta', 'SESION', esquemaPagina(esquemaCliente)),
   // Baja lógica: Spring inactiva al usuario y sus cuentas activas y cierra su sesión; nada se borra.
   '/clientes/baja': ruta('/clientes', 'EJECUTIVO', esquemaCliente, { metodo: 'PATCH', entrada: entradaBaja }),
+  // Reactivar devuelve al cliente y a su usuario; sus cuentas se reactivan una por una con /cuentas/reactivacion.
+  '/clientes/reactivacion': ruta('/clientes', 'EJECUTIVO', esquemaCliente, { metodo: 'PATCH', entrada: entradaReactivacion }),
   '/cuentas/consulta': ruta('/cuentas/consulta', 'SESION', esquemaPagina(esquemaCuenta)),
   '/cuentas/movimientos/consulta': ruta('/cuentas/movimientos/consulta', 'SESION', esquemaPagina(esquemaMovimiento)),
   '/cuentas/abonos': ruta('/cuentas/abonos', 'EJECUTIVO', esquemaMovimiento),
+  '/cuentas/reactivacion': ruta('/cuentas', 'EJECUTIVO', esquemaCuenta, { metodo: 'PATCH', entrada: entradaReactivacionCuenta }),
   '/usuarios/segundo-factor/reinicio': ruta('/usuarios/segundo-factor/reinicio', 'EJECUTIVO', sinDatos),
   // Spring espera hasta 65 s al proveedor antes de responder 202.
   '/pagos': ruta('/pagos', 'CLIENTE', esquemaPago, { tiempoMs: 70_000 }),

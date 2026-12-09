@@ -60,7 +60,9 @@ test('ejecutivoAbonaSaldoConConfirmacion', async ({ page }, testInfo) => {
   expect(violacionesCsp()).toEqual([]);
 });
 
-test('ejecutivoDaDeBajaAlClienteSinBorrarlo', async ({ page, browser }, testInfo) => {
+test('ejecutivoDaDeBajaAlClienteSinBorrarloYLoReactiva', async ({ page, browser }, testInfo) => {
+  // Dos ingresos con código por correo; el del ejecutivo puede esperar hasta 60 s si la prueba anterior pidió uno.
+  test.slow();
   const violacionesCsp = vigilarCsp(page);
   const cliente = await registrarCliente();
   await ingresar(page, EJECUTIVO.correo, EJECUTIVO.password, { reemplazar: 'si-hay-otra' });
@@ -102,6 +104,18 @@ test('ejecutivoDaDeBajaAlClienteSinBorrarlo', async ({ page, browser }, testInfo
   await delCliente.getByRole('button', { name: 'Ingresar' }).click();
   await expect(delCliente.getByRole('alert').filter({ hasText: 'El usuario está inactivo' })).toBeVisible();
   await expect(delCliente).toHaveURL(/\/ingresar$/);
+
+  // Reactivar: el cliente y su cuenta vuelven a operar, y entra con su misma contraseña.
+  await tabla.getByRole('link', { name: /^Ver/ }).click();
+  await page.getByRole('button', { name: 'Reactivar' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Las cuentas bloqueadas o canceladas no cambian.');
+  await page.getByRole('dialog').getByRole('button', { name: 'Reactivar' }).click();
+  await expect(page.getByText(/^Reactivamos a .+ y su cuenta\.$/)).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Cuenta \d{10}$/ }).getByLabel('Monto')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dar de baja' })).toBeVisible();
+  await capturar(page, testInfo, 'reactivacion-hecha');
+  await ingresar(delCliente, cliente.correo, cliente.password);
+  await expect(delCliente).not.toHaveURL(/\/ingresar/);
   await contexto.close();
 
   expect(violacionesCsp()).toEqual([]);

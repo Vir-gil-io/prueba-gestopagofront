@@ -13,6 +13,8 @@ const RUTAS = {
   abonos: '/api/cuentas/abonos',
   reinicio: '/api/usuarios/segundo-factor/reinicio',
   baja: '/api/clientes/baja',
+  reactivacion: '/api/clientes/reactivacion',
+  reactivacionCuenta: '/api/cuentas/reactivacion',
 } as const;
 
 function pintar() {
@@ -186,5 +188,63 @@ describe('FichaCliente', () => {
     expect(await screen.findByText('Este cliente está dado de baja: sus cuentas están inactivas y no se les puede abonar.')).toBeInTheDocument();
     expect(screen.getByText('Fecha de baja')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dar de baja' })).not.toBeInTheDocument();
+  });
+
+  it('reactivarDevuelveAlClienteYSusCuentasInactivas', async () => {
+    const estado = {
+      cliente: cliente({ activo: false, fechaBaja: '2026-12-01T16:00:00Z' }),
+      cuentas: [cuenta({ estatus: 'INACTIVA' }), cuenta({ id: 4, numeroCuenta: '1234567777', estatus: 'BLOQUEADA' })],
+    };
+    const bff = simularBff({
+      [RUTAS.cliente]: () => exito(pagina([estado.cliente])),
+      [RUTAS.cuentas]: () => exito(pagina(estado.cuentas)),
+      [RUTAS.movimientos]: () => exito(pagina([])),
+      [RUTAS.reactivacion]: () => {
+        estado.cliente = cliente();
+        return exito(estado.cliente);
+      },
+      [RUTAS.reactivacionCuenta]: (cuerpo) => {
+        estado.cuentas = estado.cuentas.map((c) => (c.numeroCuenta === cuerpo?.numeroCuenta ? { ...c, estatus: 'ACTIVA' } : c));
+        return exito(estado.cuentas.find((c) => c.numeroCuenta === cuerpo?.numeroCuenta));
+      },
+    });
+    const usuario = pintar();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Reactivar' }));
+    const dialogo = screen.getByRole('dialog', { name: '¿Reactivar a Juan Perez Lopez?' });
+    expect(dialogo).toHaveTextContent(
+      'Podrá volver a entrar con su misma contraseña y sus cuentas inactivas volverán a estar activas. Las cuentas bloqueadas o canceladas no cambian.',
+    );
+    expect(bff.llamadasA(RUTAS.reactivacion)).toHaveLength(0);
+
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Reactivar' }));
+
+    const confirmacion = await screen.findByText('Reactivamos a Juan Perez Lopez y su cuenta.');
+    expect(confirmacion.closest('[role="status"]')).toHaveFocus();
+    expect(bff.llamadasA(RUTAS.reactivacion)[0]?.cuerpo).toEqual({ id: 7 });
+    expect(bff.llamadasA(RUTAS.reactivacionCuenta).map((llamada) => llamada.cuerpo)).toEqual([{ numeroCuenta: '1234564821' }]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Dar de baja' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reactivar' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Fecha de baja')).not.toBeInTheDocument();
+    expect(await screen.findByText('Esta cuenta está bloqueada; no se le puede abonar.')).toBeInTheDocument();
+  });
+
+  it('cuentaQueNoSeReactivaLoDice', async () => {
+    simularBff({
+      [RUTAS.cliente]: () => exito(pagina([cliente({ activo: false, fechaBaja: '2026-12-01T16:00:00Z' })])),
+      [RUTAS.cuentas]: () => exito(pagina([cuenta({ estatus: 'INACTIVA' })])),
+      [RUTAS.movimientos]: () => exito(pagina([])),
+      [RUTAS.reactivacion]: () => exito(cliente()),
+      [RUTAS.reactivacionCuenta]: () => fallo(409, 'CLIENTE_INACTIVO', 'Solo los clientes activos pueden tener cuentas activas'),
+    });
+    const usuario = pintar();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Reactivar' }));
+    await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reactivar' }));
+
+    expect(
+      await screen.findByText('Reactivamos a Juan Perez Lopez, pero la cuenta •••• 4821 sigue inactiva.'),
+    ).toBeInTheDocument();
   });
 });

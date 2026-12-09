@@ -321,6 +321,56 @@ describe('atenderRuta', () => {
     expect(llamadas).toHaveLength(0);
   });
 
+  it('reactivacionDeClienteYDeCuentaEnvianPatch', async () => {
+    const activo = {
+      id: 7,
+      datosPersonales: { nombre: 'JUAN', apellidoPaterno: 'PEREZ', fechaNacimiento: '1990-05-15', curp: 'PELJ900515HDFRPN07', rfc: 'PELJ900515AB1', sexo: 'H' },
+      contacto: { correo: 'juan.perez@example.com', telefonoMovil: '5512345678' },
+      activo: true,
+      fechaRegistro: '2026-11-01T16:00:00Z',
+      fechaBaja: null,
+    };
+    const cuenta = { id: 3, numeroCuenta: '1234564821', clienteId: 7, saldo: 100, estatus: 'ACTIVA', fechaApertura: '2026-11-01T16:00:00Z' };
+    spring('/clientes', 200, { codigo: 0, mensaje: 'Cliente actualizado', datos: activo }, 'patch');
+    spring('/cuentas', 200, { codigo: 0, mensaje: 'Cuenta actualizada', datos: cuenta }, 'patch');
+    const cookie = await cookieSesion('EJECUTIVO');
+
+    const cliente = await atenderRuta(peticion('/clientes/reactivacion', { cookie, cuerpo: '{"id":7}' }), segmentos('/clientes/reactivacion'));
+    const deCuenta = await atenderRuta(
+      peticion('/cuentas/reactivacion', { cookie, cuerpo: '{"numeroCuenta":"1234564821"}' }),
+      segmentos('/cuentas/reactivacion'),
+    );
+
+    expect(cliente.status).toBe(200);
+    expect(await cliente.json()).toMatchObject({ id: 7, activo: true });
+    expect(deCuenta.status).toBe(200);
+    expect(await deCuenta.json()).toMatchObject({ numeroCuenta: '1234564821', estatus: 'ACTIVA' });
+    expect(llamadas.map(({ ruta, metodo }) => `${metodo} ${ruta}`)).toEqual(['PATCH /clientes', 'PATCH /cuentas']);
+    expect(JSON.parse(llamadas[0]?.cuerpo ?? '')).toEqual({ id: 7, activo: true });
+    expect(JSON.parse(llamadas[1]?.cuerpo ?? '')).toEqual({ numeroCuenta: '1234564821', estatus: 'ACTIVA' });
+  });
+
+  it('reactivacionSoloAceptaElIdentificadorYSoloAlEjecutivo', async () => {
+    const ejecutivo = await cookieSesion('EJECUTIVO');
+    const invalidas: [string, string][] = [
+      ['/clientes/reactivacion', '{"id":7,"activo":false}'],
+      ['/clientes/reactivacion', '{"id":-1}'],
+      ['/cuentas/reactivacion', '{"numeroCuenta":"123"}'],
+      ['/cuentas/reactivacion', '{"numeroCuenta":"1234564821","estatus":"CANCELADA"}'],
+    ];
+    for (const [clave, cuerpo] of invalidas) {
+      const res = await atenderRuta(peticion(clave, { cookie: ejecutivo, cuerpo }), segmentos(clave));
+      expect(res.status, `${clave} ${cuerpo}`).toBe(400);
+    }
+    const comoCliente = await atenderRuta(
+      peticion('/cuentas/reactivacion', { cookie: await cookieSesion('CLIENTE'), cuerpo: '{"numeroCuenta":"1234564821"}' }),
+      segmentos('/cuentas/reactivacion'),
+    );
+
+    expect(comoCliente.status).toBe(403);
+    expect(llamadas).toHaveLength(0);
+  });
+
   it('todasLasRutasExigenOrigenPropio', async () => {
     const cookie = await cookieSesion('EJECUTIVO');
     for (const clave of Object.keys(RUTAS_BFF)) {
